@@ -1,0 +1,245 @@
+.canvas-board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  overflow: auto;
+  background: repeating-linear-gradient(
+    0deg,
+    var(--canvas-grid-line, rgba(128, 128, 128, 0.08)) 0,
+    transparent 1px,
+    transparent 32px
+  ),
+  repeating-linear-gradient(
+    90deg,
+    var(--canvas-grid-line, rgba(128, 128, 128, 0.08)) 0,
+    transparent 1px,
+    transparent 32px
+  );
+}
+
+.canvas-board-dragover {
+  outline: 2px dashed rgba(90, 140, 255, 0.6);
+  outline-offset: -2px;
+}
+
+.canvas-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--canvas-toolbar-bg, rgba(20, 20, 24, 0.65));
+  backdrop-filter: blur(6px);
+}
+
+.canvas-toolbar-btn {
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: transparent;
+  color: inherit;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.canvas-toolbar-btn:hover {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.canvas-toolbar-status {
+  font-size: 12px;
+  opacity: 0.75;
+  font-family: monospace;
+}
+
+.canvas-surface {
+  position: relative;
+  width: 3000px;
+  height: 2000px;
+}
+
+.canvas-empty {
+  position: absolute;
+  top: 40px;
+  left: 16px;
+  right: 16px;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.canvas-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 8px;
+  background: var(--canvas-card-bg, rgba(30, 30, 34, 0.9));
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.canvas-card:active {
+  cursor: grabbing;
+}
+
+.canvas-card-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.canvas-card-remove:hover {
+  background: rgba(200, 40, 40, 0.85);
+}
+
+.canvas-card-edit {
+  position: absolute;
+  top: 4px;
+  right: 28px;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.canvas-card-edit:hover {
+  background: rgba(90, 140, 255, 0.85);
+}
+
+.canvas-card-media {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  object-fit: cover;
+  display: block;
+}
+
+.canvas-card-icon {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+}
+
+.canvas-card-audio {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px;
+}
+
+.canvas-card-audio-el {
+  width: 90%;
+}
+
+.canvas-card-missing {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  opacity: 0.6;
+  padding: 8px;
+  text-align: center;
+}
+
+.canvas-card-label {
+  padding: 6px 8px;
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.canvas-card-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.canvas-card-size {
+  opacity: 0.6;
+}
+
+.canvas-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.canvas-picker {
+  width: 420px;
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--canvas-card-bg, #1c1c20);
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.canvas-picker-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.canvas-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.canvas-picker-item:hover {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.canvas-picker-empty {
+  font-size: 12px;
+  opacity: 0.6;
+  padding: 8px;
+}
+
+.canvas-picker-close {
+  margin-top: 12px;
+  width: 100%;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: transparent;
+  color: inherit;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}

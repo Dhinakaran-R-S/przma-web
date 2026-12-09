@@ -1,0 +1,32 @@
+# Next.js build output
+/.next/
+/out/
+
+# Dependencies
+/node_modules/
+
+# Local env files — NEXT_PUBLIC_* values here aren't secret (they get
+# baked into the client bundle anyway), but these files are meant to
+# be per-machine/per-deployment, not shared via source control.
+.env*.local
+
+# Debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editor/OS cruft
+.DS_Store
+*.pem
+
+# TypeScript build info
+*.tsbuildinfo
+next-env.d.ts
+
+# Rust build output of the wasm crate (hundreds of MB; rebuilt with wasm-pack)
+/wasm-pzdb/target/
+
+# Never commit environment files, only an example
+.env
+.env.*
+!.env.example

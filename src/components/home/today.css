@@ -1,0 +1,27 @@
+.today { padding: 12px 15px 4px; color: var(--oli-text); }
+.today h1 { font-size: 24px; margin: 4px 0 2px; letter-spacing: -0.01em; }
+.today header p { margin: 0 0 14px; opacity: 0.7; font-size: 14px; }
+.today a { color: inherit; text-decoration: none; }
+.today-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.today-card, .today-area { background: var(--oli-tab-bg); border: 1px solid var(--oli-border); border-radius: 16px; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.today-card:hover, .today-area:hover { transform: translateY(-1px); box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.3); }
+.today-card { padding: 14px 16px; }
+.today-card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; margin: 0 0 8px; }
+.today-card p { margin: 0; font-size: 14px; }
+.today-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.today-card li { display: flex; gap: 10px; }
+.today-card time { opacity: 0.6; min-width: 66px; }
+.today-quiet { opacity: 0.65; }
+.today-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.today-area { position: relative; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.today-area small { opacity: 0.65; font-size: 12px; line-height: 1.35; }
+.today-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--oli-active-card); color: var(--oli-green-active); margin-bottom: 4px; }
+.today-area em { position: absolute; top: 10px; right: 10px; font-style: normal; font-size: 11px; font-weight: 700; color: #fff; background: var(--oli-green-active); border-radius: 99px; padding: 2px 7px; }
+@media (max-width: 600px) { .today-areas { grid-template-columns: 1fr 1fr; } .today h1 { font-size: 20px; } }
+.today-guide { border: 1px solid var(--oli-green); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; background: var(--oli-tab-bg); }
+.today-guide-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.today-guide h2 { font-size: 15px; margin: 0; }
+.today-guide button { background: none; border: none; cursor: pointer; color: var(--oli-green-active); font: inherit; font-weight: 600; }
+.today-guide ol { margin: 10px 0 0; padding-left: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 24px; }
+.today-guide a { display: flex; flex-direction: column; }
+.today-guide small { opacity: 0.65; }

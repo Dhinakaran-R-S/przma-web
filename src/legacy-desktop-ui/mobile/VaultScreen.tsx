@@ -1,0 +1,190 @@
+import { useRef, useState, DragEvent } from 'react';
+import { FileRecord, FileThumbnail, formatBytes, formatDate } from './fileUtils';
+import FileCardMenu from './FileCardMenu';
+
+export default function VaultScreen({
+  files,
+  sharedCas = {},
+  isUploading,
+  uploadProgress,
+  onBrowse,
+  onDropFiles,
+  onRefresh,
+  onDeleteAll,
+  onView,
+  onShare,
+  onDelete,
+  onDeleteMany,
+  onShareMany,
+}: {
+  files: FileRecord[];
+  sharedCas?: Record<string, string[]>;
+  isUploading: boolean;
+  uploadProgress: { current: number; total: number; fileName: string };
+  onBrowse: () => void;
+  onDropFiles: (files: File[]) => void;
+  onRefresh: () => void;
+  onDeleteAll: () => void;
+  onView: (f: FileRecord) => void;
+  onShare: (f: FileRecord) => void;
+  onDelete: (id: string, name: string) => void;
+  onDeleteMany: (files: FileRecord[]) => void;
+  onShareMany: (files: FileRecord[]) => void;
+}) {
+  const [dragOver, setDragOver] = useState(false);
+  const dragCounter = useRef(0);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOver(false);
+    dragCounter.current = 0;
+    const dropped = Array.from(e.dataTransfer.files);
+    if (dropped.length > 0) onDropFiles(dropped);
+  };
+
+  const exitSelectMode = () => { setSelectMode(false); setSelected(new Set()); };
+
+  const toggleSelected = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const selectAll = () => setSelected(new Set(files.map((f) => f.id)));
+
+  const selectedFiles = files.filter((f) => selected.has(f.id));
+
+  return (
+    <div className="oli-content-inner">
+      <div className="oli-screen-head">
+        <h1>Vault</h1>
+        <p>Private · Offline-first · Encrypted at rest</p>
+      </div>
+
+      <div
+        className="file-layout"
+        style={{ padding: '12px 9px 0' }}
+        onDragEnter={(e) => { e.preventDefault(); dragCounter.current++; setDragOver(true); }}
+        onDragOver={(e) => e.preventDefault()}
+        onDragLeave={(e) => { e.preventDefault(); dragCounter.current--; if (dragCounter.current === 0) setDragOver(false); }}
+        onDrop={onDrop}
+      >
+        <div
+          className={`dropzone-bar${dragOver ? ' drag-over' : ''}${isUploading ? ' uploading' : ''}`}
+          onClick={onBrowse}
+        >
+          <span className="dz-icon">{isUploading ? '⏳' : dragOver ? '📥' : '☁️'}</span>
+          <div className="dz-text">
+            {isUploading
+              ? <><strong>{uploadProgress.fileName}</strong><span className="dz-hint"> — uploading {uploadProgress.current}/{uploadProgress.total}</span></>
+              : <><strong>Drop files here</strong><span className="dz-hint"> or click to browse · any file type</span></>}
+          </div>
+          {isUploading && (
+            <div className="dz-progress">
+              <div className="progress-bar-track">
+                <div className="progress-bar-fill" style={{ width: `${(uploadProgress.current / Math.max(uploadProgress.total, 1)) * 100}%` }} />
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="files-panel">
+          {selectMode ? (
+            <div className="selection-bar">
+              <div className="selection-left">
+                <button className="selection-close-btn" onClick={exitSelectMode} aria-label="Cancel selection" title="Cancel">✕</button>
+                <span className="selection-count">{selected.size} selected</span>
+              </div>
+              <div className="selection-actions">
+                <button className="ghost-btn" onClick={selectAll} disabled={files.length === 0}>Select all</button>
+                <button
+                  className="ghost-btn"
+                  onClick={() => onShareMany(selectedFiles)}
+                  disabled={selected.size === 0}
+                >
+                  📤 Share
+                </button>
+                <button
+                  className="ghost-btn danger"
+                  onClick={() => { onDeleteMany(selectedFiles); exitSelectMode(); }}
+                  disabled={selected.size === 0}
+                >
+                  🗑️ Delete
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="files-head">
+              <h2>Files <span className="count-badge">{files.length}</span></h2>
+              <div className="files-actions">
+                <button
+                  className="ghost-btn select-toggle-btn"
+                  onClick={() => setSelectMode(true)}
+                  disabled={files.length === 0}
+                >
+                  ☑ Select
+                </button>
+                <button className="ghost-btn" onClick={onRefresh}>🔄 Refresh</button>
+                <button className="ghost-btn danger" onClick={onDeleteAll} disabled={files.length === 0}>🗑️ Delete all</button>
+              </div>
+            </div>
+          )}
+
+          {files.length === 0 ? (
+            <div className="empty">
+              <span className="empty-icon">📂</span>
+              <p>No files yet</p>
+              <span>Drop files above to get started</span>
+            </div>
+          ) : (
+            <div className="file-grid">
+              {files.map((f, idx) => {
+                const sharedTo = f.content_cas ? sharedCas[f.content_cas] : undefined;
+                const isSelected = selected.has(f.id);
+                return (
+                <div
+                  className={`file-card${selectMode ? ' selectable' : ''}${isSelected ? ' selected' : ''}`}
+                  key={f.id}
+                  style={{ animationDelay: `${idx * 40}ms` }}
+                  onClick={selectMode ? () => toggleSelected(f.id) : undefined}
+                >
+                  {selectMode && (
+                    <span className="file-select-check" aria-hidden="true">{isSelected ? '✓' : ''}</span>
+                  )}
+                  <div className="file-thumb"><FileThumbnail file={f} /></div>
+                  <div className="file-meta">
+                    <span className="file-name" title={f.name}>{f.name}</span>
+                    <span className="file-sub">
+                      {formatBytes(f.size_bytes)}
+                      {f.created_at && <><span className="dot" />{formatDate(f.created_at)}</>}
+                    </span>
+                    {sharedTo && sharedTo.length > 0 && (
+                      <span className="shared-badge" title={`Shared to ${sharedTo.join(', ')}`}>
+                        📤 Shared → {sharedTo.join(', ')}
+                      </span>
+                    )}
+                  </div>
+                  {!selectMode && (
+                    <FileCardMenu
+                      actions={[
+                        { label: 'View', icon: '👁', onClick: () => onView(f) },
+                        { label: 'Share', icon: '📤', onClick: () => onShare(f) },
+                        { label: 'Delete', icon: '🗑️', onClick: () => onDelete(f.id, f.name), danger: true },
+                      ]}
+                    />
+                  )}
+                </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

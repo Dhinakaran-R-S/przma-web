@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>silent-check-sso</title></head>
+<body>
+<script>
+  // keycloak-js loads this in a hidden iframe to silently check for an
+  // existing Keycloak SSO session with no visible redirect. It must be a
+  // REAL static file at this exact path (not a Next.js route) because
+  // keycloak-js redirects the iframe here directly, outside React's router.
+  parent.postMessage(location.href, location.origin);
+</script>
+</body>
+</html>

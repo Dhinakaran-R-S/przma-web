@@ -1,0 +1,1587 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Oli mobile design system — ported from Oli-Mobileapp (React Native) to the
+   PRZMA desktop web UI. Full-width responsive: the mobile visual language
+   (header, bottom tabs, drawer, cards, theming) fills the desktop window.
+
+   Theme colors mirror Oli-Mobileapp/src/constants/theme.ts exactly.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Hide the native Edge/WebView2 password reveal + clear controls so they
+   don't double up with our own custom show/hide eye button (the "two eye
+   icons" on the login/register password fields on Windows). */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+  display: none;
+}
+
+.oli-app {
+  /* ── Light theme (default) ────────────────────────────────────────────────
+     Rebalanced for legibility. The previous light palette failed WCAG AA on
+     7 of 8 foreground/background pairs — the gold logo sat at 1.55:1 and the
+     bottom-tab labels at 2.15:1, i.e. effectively unreadable in daylight.
+     Hues are UNCHANGED (the warm gold/green/cream identity ported from
+     Oli-Mobileapp is intact); only lightness/saturation moved, plus the
+     canvas lifted from dusty pink #f4e2e2 to a cleaner warm cream, which is
+     what buys the contrast headroom.
+
+     The important structural idea: brand gold now has TWO roles.
+       --oli-gold       vivid, for FILLS and large display type only
+                        (ink on gold = 6.24:1 — the brand colour stays loud)
+       --oli-gold-text  darkened, for gold-coloured TEXT (4.74:1)
+     Using one vivid gold for both is what made the old palette unreadable. */
+  --oli-bg: #fbf1ec;
+  --oli-text: #073b4c;              /* 10.87:1 on bg */
+  --oli-border: #ecd7cb;
+  --oli-tab-bg: #f4e7e0;
+  --oli-tab-text: #7b5d32;          /* 5.02:1 on tab-bg (was 2.15:1) */
+  --oli-drawer-bg: #f8eee5;
+  --oli-active-card: rgba(91, 168, 49, 0.10);
+  --oli-nav-section: #976516;       /* 4.51:1 (was 1.96:1) */
+  --oli-surface: #ffffff;           /* raised cards — 12.08:1 for ink */
+
+  /* Constant accents. Fill-grade values stay vivid; *-text variants are the
+     darkened, AA-passing counterparts for type and icons on the canvas. */
+  --oli-gold: #eeb011;              /* FILL only — ink on it = 6.24:1 */
+  --oli-gold-text: #8a660a;         /* 4.74:1  — gold as text */
+  --oli-gold-display: #b3840d;      /* 3.04:1  — large/display type (>=24px) */
+  --oli-drawer-gold: #8a660a;       /* 4.60:1 on drawer (was 1.65:1) */
+  --oli-green: #62b635;             /* FILL — ink on it = 4.75:1 */
+  --oli-green-active: #437c24;      /* 4.56:1 — green as text */
+  --oli-brown: #8a6838;             /* 4.59:1 (was 2.50:1) */
+  --oli-dot: #15803d;
+  --oli-on-fill: #073b4c;           /* text placed ON gold/green fills */
+
+  /* Drawer-specific text. The drawer paints its own background, so text
+     validated against --oli-bg does NOT necessarily pass on it — this is
+     why the drawer items measured 2.26-2.93:1 while the same tokens were
+     fine everywhere else. These are checked against --oli-drawer-bg. */
+  --oli-drawer-text: #073b4c;       /* 10.55:1 on drawer */
+  --oli-drawer-muted: #7b5d32;      /*  5.31:1 on drawer */
+  --oli-drawer-danger: #c0392b;     /*  4.75:1 on drawer */
+
+  --oli-radius: 18px;
+  --oli-radius-sm: 12px;
+
+  /* Modern polish layer — elevation, focus, motion, surface depth. Light. */
+  --oli-shadow-sm: 0 1px 2px rgba(16, 40, 34, 0.05), 0 2px 8px -4px rgba(16, 40, 34, 0.08);
+  --oli-shadow-md: 0 4px 14px -6px rgba(16, 40, 34, 0.14), 0 2px 6px -4px rgba(16, 40, 34, 0.1);
+  --oli-shadow-lg: 0 18px 44px -20px rgba(16, 40, 34, 0.32);
+  --oli-focus-ring: 0 0 0 3px rgba(91, 168, 49, 0.22);
+  --oli-surface-raise: rgba(255, 255, 255, 0.5);
+  --oli-hairline: rgba(7, 59, 76, 0.06);
+  --oli-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--oli-bg);
+  color: var(--oli-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow: hidden;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.oli-app[data-theme='dark'] {
+  /* Dark theme was already close — only drawer-gold failed (4.00:1). The
+     role split from the light theme is mirrored here so components can
+     reference the same variable names in both themes without branching. */
+  --oli-bg: #010f1d;
+  --oli-text: #bde0fe;              /* 14.03:1 */
+  --oli-border: #272744;
+  --oli-tab-bg: #040b2b;
+  --oli-tab-text: #6e88ec;          /* 5.88:1 */
+  --oli-drawer-bg: #05527b;
+  --oli-active-card: rgba(141, 187, 116, 0.14);
+  --oli-nav-section: #6e88ec;
+  --oli-surface: #08192b;
+
+  /* On dark, the vivid gold already passes (9.98:1) so it serves as both
+     fill and text; the drawer variant is lightened to clear 4.5:1 on the
+     lighter drawer surface. */
+  --oli-gold-text: #eeb011;         /* 9.98:1 on bg */
+  --oli-gold-display: #eeb011;
+  --oli-drawer-gold: #f0d68a;       /* 5.88:1 on drawer (was 4.00:1) */
+  --oli-green: #8dbb74;
+  --oli-green-active: #8dbb74;      /* 8.73:1 — light-theme value is too dark here */
+  --oli-brown: #d8b98a;
+  --oli-on-fill: #010f1d;
+
+  /* The dark drawer (#05527b) is a MID-tone, not a dark one — it needs light
+     text, unlike the rest of the dark theme. */
+  --oli-drawer-text: #bde0fe;       /* 6.10:1 on drawer */
+  --oli-drawer-muted: #cee0f3;      /* 6.23:1 on drawer */
+  --oli-drawer-danger: #f8b2aa;     /* 4.78:1 on drawer */
+
+  --oli-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 10px -5px rgba(0, 0, 0, 0.5);
+  --oli-shadow-md: 0 6px 18px -8px rgba(0, 0, 0, 0.6), 0 2px 8px -5px rgba(0, 0, 0, 0.5);
+  --oli-shadow-lg: 0 22px 52px -22px rgba(0, 0, 0, 0.75);
+  --oli-focus-ring: 0 0 0 3px rgba(141, 187, 116, 0.28);
+  --oli-surface-raise: rgba(255, 255, 255, 0.03);
+  --oli-hairline: rgba(255, 255, 255, 0.05);
+}
+
+.oli-logo-font {
+  font-family: 'Cormorant Garamond', 'Georgia', serif;
+}
+
+/* ── App Header ─────────────────────────────────────────────────────────── */
+.oli-header {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  flex-shrink: 0;
+}
+
+.oli-header-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--oli-tab-text);
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  border-radius: 8px;
+  transition: background 0.15s ease;
+}
+.oli-header-btn:hover { background: var(--oli-active-card); }
+
+.oli-logo {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--oli-gold-display);
+  letter-spacing: 0.5px;
+}
+
+.oli-header-right {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+/* ── Body: left nav rail + content ──────────────────────────────────────── */
+.oli-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+}
+
+/* ── Content area ───────────────────────────────────────────────────────── */
+.oli-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Full-width responsive: cap inner content for readability but let the
+   chrome (header/tabs) span the whole window. */
+.oli-content-inner {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 6px 24px;
+  box-sizing: border-box;
+}
+
+.oli-content::-webkit-scrollbar { width: 7px; }
+.oli-content::-webkit-scrollbar-track { background: transparent; }
+.oli-content::-webkit-scrollbar-thumb {
+  background: var(--oli-border);
+  border-radius: 4px;
+}
+
+/* ── Home: sync status header ───────────────────────────────────────────── */
+.oli-sync {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--oli-border);
+  border-bottom: 1px solid var(--oli-border);
+}
+.oli-sync-left {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 10px;
+}
+.oli-sync-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--oli-dot);
+}
+.oli-sync-dot.offline { background: #ef4444; }
+.oli-sync-text { font-size: 12px; color: var(--oli-text); }
+.oli-sync-all { margin: 10px; font-size: 12px; color: var(--oli-text); }
+
+/* ── Home: ritual category cards ────────────────────────────────────────── */
+.oli-ritual-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 15px 12px 0;
+}
+.oli-ritual-card {
+  flex: 1;
+  min-height: 65px;
+  border: 1px solid var(--oli-border);
+  border-radius: var(--oli-radius);
+  background: var(--oli-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 4px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  color: var(--oli-brown);
+}
+.oli-ritual-card .oli-ritual-icon { font-size: 14px; }
+.oli-ritual-card .oli-ritual-label {
+  font-size: 10px;
+  font-weight: 500;
+  text-align: center;
+  color: var(--oli-text);
+}
+.oli-ritual-card.active {
+  border-color: var(--oli-green-active);
+  background: var(--oli-active-card);
+  color: var(--oli-green-active);
+}
+.oli-ritual-card.active .oli-ritual-label { color: var(--oli-green-active); }
+
+/* ── Home: morning ritual list ──────────────────────────────────────────── */
+.oli-section { margin-top: 15px; }
+.oli-section-head {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 15px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+.oli-section-title { color: var(--oli-brown); font-size: 14px; font-weight: 700; }
+.oli-section-progress {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--oli-brown);
+  font-size: 12px;
+}
+.oli-tabs2 { display: flex; flex-direction: row; gap: 10px; padding: 15px; }
+.oli-tab2 {
+  flex: 1;
+  border: 1px solid var(--oli-border);
+  border-radius: var(--oli-radius-sm);
+  background: var(--oli-bg);
+  padding: 12px;
+  font-size: 12px;
+  color: var(--oli-text);
+  cursor: pointer;
+  text-align: center;
+}
+.oli-tab2.active { background: var(--oli-tab-bg); color: var(--oli-tab-text); }
+
+.oli-ritual-list { max-height: 340px; overflow-y: auto; }
+.oli-ritual-item {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 15px;
+  border-bottom: 1px solid var(--oli-border);
+  cursor: pointer;
+}
+.oli-ritual-item.done { background: var(--oli-active-card); }
+.oli-num-circle {
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  border: 1px solid var(--oli-brown);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--oli-brown);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.oli-ritual-item.done .oli-num-circle {
+  background: var(--oli-green);
+  border-color: var(--oli-green-active);
+  color: #fff;
+}
+.oli-ritual-item .oli-ritual-body { flex: 1; }
+.oli-ritual-item .oli-ritual-name { font-size: 14px; margin-bottom: 5px; color: var(--oli-text); }
+.oli-ritual-item .oli-ritual-desc { font-size: 12px; opacity: 0.7; line-height: 20px; color: var(--oli-text); }
+.oli-ritual-item .oli-ritual-time { font-size: 10px; opacity: 0.7; color: var(--oli-text); flex-shrink: 0; }
+
+/* ── Home: reflection chat ──────────────────────────────────────────────── */
+.oli-reflect { height: 460px; margin: 10px; display: flex; flex-direction: column; }
+.oli-reflect-box {
+  flex: 1;
+  border: 1px solid var(--oli-border);
+  border-radius: var(--oli-radius);
+  background: var(--oli-tab-bg);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.oli-reflect-title { font-size: 14px; font-weight: 500; font-style: italic; margin-bottom: 15px; color: var(--oli-text); }
+.oli-reflect-msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.oli-bubble {
+  padding: 12px 14px;
+  border-radius: 14px;
+  margin-bottom: 10px;
+  max-width: 80%;
+  border: 1px solid var(--oli-border);
+  font-size: 12px;
+  background: var(--oli-bg);
+  color: var(--oli-text);
+}
+.oli-bubble.user { align-self: flex-end; background: var(--oli-green); color: #fff; }
+.oli-bubble.bot { align-self: flex-start; }
+.oli-reflect-input {
+  margin-top: 12px;
+  border: 1px solid var(--oli-border);
+  border-radius: var(--oli-radius);
+  background: var(--oli-bg);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0 12px;
+  min-height: 55px;
+}
+.oli-reflect-input input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  padding: 12px 0;
+  color: var(--oli-text);
+  font-size: 13px;
+}
+.oli-reflect-input input::placeholder { color: #999; }
+.oli-send-btn { background: none; border: none; cursor: pointer; padding: 0 12px; color: var(--oli-green-active); font-size: 16px; }
+
+/* ── Left nav rail — collapsed icon rail that expands on hover ───────────────
+   `.oli-side` is a fixed-width (72px) placeholder in the flex row so the
+   content area never shifts. `.oli-side-inner` fills it but grows to 216px
+   when `.expanded` (a React-state class, not CSS :hover — see SideNav.tsx —
+   so picking a tab can collapse it immediately even while the pointer is
+   still over the rail), overlaying the content as a floating panel. */
+:root {
+  --oli-rail-collapsed: 72px;
+  --oli-rail-expanded: 216px;
+}
+.oli-side {
+  position: relative;
+  width: var(--oli-rail-collapsed);
+  flex-shrink: 0;
+  z-index: 40;
+}
+.oli-side-inner {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--oli-rail-collapsed);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 12px;
+  box-sizing: border-box;
+  background: var(--oli-bg);
+  border-right: 1px solid var(--oli-border);
+  overflow: hidden;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.28s ease, background 0.25s ease;
+}
+.oli-side.expanded .oli-side-inner {
+  width: var(--oli-rail-expanded);
+  box-shadow: 6px 0 28px -12px rgba(0, 0, 0, 0.28);
+}
+.oli-app[data-theme='dark'] .oli-side.expanded .oli-side-inner {
+  box-shadow: 6px 0 32px -10px rgba(0, 0, 0, 0.6);
+}
+
+.oli-side-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.oli-side-list::-webkit-scrollbar { width: 0; height: 0; }
+
+/* Sliding accent bar that tracks the active row (52px = row height + gap). */
+.oli-side-indicator {
+  position: absolute;
+  left: -4px;
+  top: 12px;
+  width: 3px;
+  height: 24px;
+  border-radius: 3px;
+  background: var(--oli-green-active);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.oli-side-item {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 13px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: var(--oli-text);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.oli-side-item:hover { background: var(--oli-active-card); }
+.oli-side-item .oli-side-icon {
+  color: var(--oli-brown);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  position: relative;
+  transition: color 0.16s ease, transform 0.16s ease;
+}
+.oli-side-item:hover .oli-side-icon { transform: scale(1.08); }
+.oli-side-item .oli-side-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.oli-side.expanded .oli-side-item .oli-side-label {
+  opacity: 1;
+  transform: none;
+}
+.oli-side-item.active {
+  background: var(--oli-active-card);
+  color: var(--oli-green-active);
+  font-weight: 600;
+}
+.oli-side-item.active .oli-side-icon { color: var(--oli-green-active); }
+
+/* Unread badge — a small count pill when expanded, a bare dot when collapsed. */
+.oli-side-badge {
+  background: #ef4444;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.oli-side.expanded .oli-side-badge { opacity: 1; }
+.oli-side-dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 2px solid var(--oli-bg);
+  opacity: 1;
+  transition: opacity 0.18s ease;
+}
+.oli-side.expanded .oli-side-dot { opacity: 0; }
+
+/* ── Drawer ─────────────────────────────────────────────────────────────── */
+.oli-drawer-root {
+  position: absolute;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+}
+.oli-drawer-root.open { pointer-events: auto; }
+.oli-drawer-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.oli-drawer-root.open .oli-drawer-overlay { opacity: 1; }
+.oli-drawer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 300px;
+  max-width: 85%;
+  background: var(--oli-drawer-bg);
+  transform: translateX(-300px);
+  transition: transform 0.3s ease;
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.35);
+  overflow-y: auto;
+}
+.oli-drawer-root.open .oli-drawer { transform: translateX(0); }
+
+.oli-drawer-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 0;
+}
+.oli-avatar {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: #202040;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  color: var(--oli-drawer-gold);
+  font-size: 32px;
+}
+.oli-drawer-name { font-size: 16px; font-weight: 700; color: var(--oli-text); }
+.oli-drawer-member { margin-top: 6px; color: var(--oli-drawer-gold); font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.oli-drawer-email { margin-top: 6px; font-size: 13px; color: var(--oli-tab-text); }
+
+.oli-drawer-section { padding: 0 22px; margin: 24px 0 8px; }
+.oli-drawer-section-text { font-size: 12px; font-weight: 700; letter-spacing: 1px; opacity: 0.6; color: var(--oli-nav-section); }
+
+.oli-drawer-item {
+  height: 54px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0 2px;
+  border-radius: 12px;
+  margin: 0 12px;
+  background: none;
+  border: none;
+  width: calc(100% - 24px);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.oli-drawer-item:hover { background: rgba(255, 255, 255, 0.08); }
+.oli-drawer-item .oli-drawer-item-icon { width: 32px; text-align: center; color: var(--oli-drawer-gold); font-size: 13px; }
+.oli-drawer-item .oli-drawer-item-title { margin-left: 10px; font-size: 14px; font-weight: 500; color: var(--oli-tab-text); }
+
+/* ── Generic placeholder screen (Notes / Time) ──────────────────────────── */
+.oli-placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+  color: var(--oli-text);
+  min-height: 400px;
+}
+.oli-placeholder .oli-ph-icon { font-size: 44px; color: var(--oli-brown); margin-bottom: 16px; }
+.oli-placeholder h2 { font-size: 18px; font-weight: 600; margin: 0 0 8px; }
+.oli-placeholder p { font-size: 13px; opacity: 0.7; margin: 0; }
+
+/* ── Section heading used by Vault/feature screens ──────────────────────── */
+.oli-screen-head { padding: 6px 15px 0; }
+.oli-screen-head h1 { font-size: 20px; font-weight: 700; margin: 12px 0 2px; color: var(--oli-text); }
+.oli-screen-head p { font-size: 12px; opacity: 0.65; margin: 0; color: var(--oli-text); }
+
+/* ── Create screen action cards ─────────────────────────────────────────── */
+.oli-create-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  padding: 16px 15px;
+}
+.oli-create-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px 18px;
+  border: 1px solid var(--oli-border);
+  border-radius: var(--oli-radius);
+  background: var(--oli-bg);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  color: var(--oli-text);
+}
+.oli-create-card:hover { border-color: var(--oli-green-active); background: var(--oli-active-card); transform: translateY(-2px); }
+.oli-create-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--oli-active-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--oli-green-active);
+  margin-bottom: 4px;
+}
+.oli-create-title { font-size: 15px; font-weight: 600; }
+.oli-create-desc { font-size: 12px; opacity: 0.65; line-height: 18px; }
+
+/* ── Chat screen inbox/outbox toggle ────────────────────────────────────── */
+.oli-chat-toggle {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  padding: 12px 15px;
+  background: var(--oli-tab-bg);
+  border-radius: var(--oli-radius);
+  margin: 12px 15px 0;
+}
+.oli-chat-toggle button {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: var(--oli-radius-sm);
+  background: transparent;
+  color: var(--oli-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.oli-chat-toggle button.active { background: var(--oli-green); color: #fff; }
+.oli-chat-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 15px; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Circles — premium / elegant redesign
+   ═══════════════════════════════════════════════════════════════════════════ */
+.oli-circles { display: flex; gap: 18px; height: 100%; min-height: 0; }
+
+/* Buttons */
+.oli-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--oli-border);
+  background: var(--oli-bg);
+  color: var(--oli-text);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.oli-btn:hover { border-color: var(--oli-green-active); background: var(--oli-active-card); }
+.oli-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.oli-btn-primary {
+  background: linear-gradient(135deg, var(--oli-green) 0%, var(--oli-green-active) 100%);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(141, 187, 116, 0.28);
+}
+.oli-btn-primary:hover { filter: brightness(1.05); background: linear-gradient(135deg, var(--oli-green) 0%, var(--oli-green-active) 100%); }
+.oli-btn-gold {
+  background: linear-gradient(135deg, #e8c874 0%, var(--oli-gold) 100%);
+  border-color: transparent;
+  color: #3a2c00;
+}
+.oli-btn-danger { color: #e06666; border-color: rgba(224, 102, 102, 0.4); background: transparent; }
+.oli-btn-danger:hover { background: rgba(224, 102, 102, 0.1); border-color: #e06666; }
+.oli-btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 10px; }
+.oli-btn-icon {
+  width: 34px; height: 34px; padding: 0;
+  border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* ── Circle list panel ─────────────────────────────────────────────────── */
+.oli-circles-list {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.oli-circles-list-actions { display: flex; gap: 8px; }
+.oli-circles-list-actions .oli-btn { flex: 1; }
+
+.oli-circle-scroll { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+
+.oli-circle-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--oli-border);
+  background: var(--oli-bg);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+  width: 100%;
+}
+.oli-circle-card:hover { border-color: var(--oli-green-active); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+.oli-circle-card.active {
+  border-color: var(--oli-green-active);
+  background: var(--oli-active-card);
+  box-shadow: 0 4px 18px rgba(141,187,116,0.15);
+}
+.oli-circle-avatar {
+  width: 44px; height: 44px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, var(--oli-green) 0%, var(--oli-green-active) 100%);
+  letter-spacing: 0.5px;
+}
+.oli-circle-card-body { flex: 1; min-width: 0; }
+.oli-circle-card-name { font-size: 14.5px; font-weight: 600; color: var(--oli-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oli-circle-card-meta { font-size: 11.5px; color: var(--oli-text); opacity: 0.6; margin-top: 3px; display: flex; align-items: center; gap: 5px; }
+
+/* Role pill */
+.oli-role-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
+  text-transform: uppercase;
+  padding: 2px 8px; border-radius: 999px;
+  background: var(--oli-active-card); color: var(--oli-green-active);
+}
+.oli-role-pill.owner { background: rgba(238,176,17,0.14); color: #c9930d; }
+.oli-role-pill.admin { background: rgba(110,136,236,0.16); color: #5a72d6; }
+.oli-role-pill.restricted { background: rgba(224,102,102,0.14); color: #d06666; }
+.oli-role-pill.audience { background: rgba(154,154,154,0.16); color: #8a8a8a; }
+
+/* ── Detail panel ──────────────────────────────────────────────────────── */
+.oli-circles-detail { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.oli-detail-header {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  padding-bottom: 16px; margin-bottom: 16px;
+  border-bottom: 1px solid var(--oli-border);
+}
+.oli-detail-title-row { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.oli-detail-avatar {
+  width: 52px; height: 52px; border-radius: 16px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 19px; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, var(--oli-green) 0%, var(--oli-green-active) 100%);
+}
+.oli-detail-title { font-size: 20px; font-weight: 700; color: var(--oli-text); margin: 0; }
+.oli-detail-sub { font-size: 12px; color: var(--oli-text); opacity: 0.55; margin-top: 2px; }
+.oli-invite-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.oli-invite-label { font-size: 11px; color: var(--oli-text); opacity: 0.6; }
+.oli-invite-code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  background: var(--oli-tab-bg); color: var(--oli-text);
+  padding: 4px 10px; border-radius: 8px; font-size: 12px; letter-spacing: 1px; font-weight: 600;
+}
+
+/* Detail tabs (icon + label) */
+.oli-detail-tabs {
+  display: flex; gap: 4px;
+  background: var(--oli-tab-bg);
+  border-radius: 14px; padding: 4px;
+}
+.oli-detail-tab {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 13px; border: none; border-radius: 10px;
+  background: transparent; color: var(--oli-text);
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: all 0.15s ease;
+}
+.oli-detail-tab:hover { color: var(--oli-green-active); }
+.oli-detail-tab.active {
+  background: var(--oli-bg); color: var(--oli-green-active);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08); font-weight: 600;
+}
+
+/* Elegant empty state */
+.oli-circle-empty {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: 6px; padding: 40px 20px; color: var(--oli-text);
+}
+.oli-circle-empty .oli-empty-badge {
+  width: 64px; height: 64px; border-radius: 20px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--oli-active-card); color: var(--oli-green-active); margin-bottom: 10px;
+}
+.oli-circle-empty h3 { font-size: 16px; font-weight: 600; margin: 0; }
+.oli-circle-empty p { font-size: 12.5px; opacity: 0.6; margin: 0; }
+
+/* ── Members / pending rows ────────────────────────────────────────────── */
+.oli-list-toolbar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.oli-member-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 14px;
+  border: 1px solid var(--oli-border); background: var(--oli-bg);
+  margin-bottom: 8px;
+}
+.oli-member-avatar {
+  position: relative;
+  width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, #9aa8c7 0%, #6e88ec 100%);
+}
+.oli-member-info { flex: 1; min-width: 0; }
+.oli-member-name { font-size: 14px; font-weight: 600; color: var(--oli-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oli-member-actions { display: flex; gap: 6px; }
+
+/* Online presence dot, anchored to the bottom-right of an avatar. */
+.oli-online-dot {
+  position: absolute; right: -2px; bottom: -2px;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #22c55e; border: 2px solid var(--oli-bg);
+}
+
+/* ── Chat ──────────────────────────────────────────────────────────────── */
+.oli-chat { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.oli-chat-presence {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--oli-text); opacity: 0.7;
+  padding: 0 4px 8px;
+}
+.oli-chat-typing {
+  font-size: 11px; font-style: italic; color: var(--oli-text); opacity: 0.6;
+  padding: 4px 4px 0;
+}
+.oli-chat-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 4px 2px; }
+.oli-msg-row { display: flex; flex-direction: column; max-width: 74%; margin-bottom: 8px; }
+.oli-msg-row.mine { align-self: flex-end; align-items: flex-end; }
+.oli-msg-row.theirs { align-self: flex-start; align-items: flex-start; }
+.oli-msg-sender { font-size: 11px; font-weight: 600; color: var(--oli-green-active); margin: 0 0 3px 4px; }
+.oli-msg-bubble {
+  padding: 10px 14px; border-radius: 16px;
+  font-size: 13.5px; line-height: 1.45; word-break: break-word;
+  background: var(--oli-tab-bg); color: var(--oli-text);
+  border: 1px solid var(--oli-border);
+}
+.oli-msg-row.mine .oli-msg-bubble {
+  background: linear-gradient(135deg, var(--oli-green) 0%, var(--oli-green-active) 100%);
+  color: #fff; border-color: transparent;
+  border-bottom-right-radius: 5px;
+}
+.oli-msg-row.theirs .oli-msg-bubble { border-bottom-left-radius: 5px; }
+.oli-msg-bubble.pinned { border-color: var(--oli-gold); box-shadow: 0 0 0 1px var(--oli-gold) inset; }
+.oli-msg-pinned-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; opacity: 0.85; margin-bottom: 4px; }
+.oli-msg-foot { display: flex; align-items: center; gap: 8px; margin-top: 3px; padding: 0 4px; }
+.oli-msg-time { font-size: 10px; opacity: 0.55; color: var(--oli-text); }
+.oli-msg-act { background: none; border: none; cursor: pointer; color: var(--oli-text); opacity: 0.5; padding: 2px; display: inline-flex; border-radius: 6px; }
+
+/* System / event messages — joins, leaves, ownership changes — rendered
+   inline in the feed like a modern chat app (Discord/WhatsApp-style
+   centered pill), distinct from real chat bubbles. */
+.oli-system-row { display: flex; justify-content: center; margin: 6px 0; }
+.oli-system-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--oli-tab-bg); color: var(--oli-text); opacity: 0.7;
+  font-size: 11px; text-align: center;
+}
+.oli-msg-act:hover { opacity: 1; background: var(--oli-active-card); }
+.oli-chat-composer {
+  display: flex; align-items: center; gap: 8px; margin-top: 10px;
+  border: 1px solid var(--oli-border); border-radius: 16px;
+  background: var(--oli-bg); padding: 5px 6px 5px 14px;
+}
+.oli-chat-composer input { flex: 1; background: none; border: none; outline: none; color: var(--oli-text); font-size: 13.5px; padding: 9px 0; }
+.oli-chat-composer input::placeholder { color: var(--oli-text); opacity: 0.4; }
+.oli-chat-send {
+  width: 38px; height: 38px; border-radius: 12px; border: none; cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; color: #fff;
+  background: linear-gradient(135deg, var(--oli-green) 0%, var(--oli-green-active) 100%);
+}
+.oli-chat-send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.oli-audience-notice {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 10px; padding: 12px 14px;
+  border: 1px dashed var(--oli-border); border-radius: 16px;
+  background: var(--oli-tab-bg); color: var(--oli-text); opacity: 0.7;
+  font-size: 12.5px;
+}
+
+/* ── Member picker (transfer ownership) ─────────────────────────────────── */
+.oli-picker-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.oli-picker-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--oli-border); background: var(--oli-bg);
+  cursor: pointer; text-align: left; width: 100%;
+  color: var(--oli-text); font-size: 13.5px;
+}
+.oli-picker-row:hover { border-color: var(--oli-green-active); background: var(--oli-active-card); }
+
+/* ── Modal ─────────────────────────────────────────────────────────────── */
+.oli-modal-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0,0,0,0.5); backdrop-filter: blur(3px);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.oli-modal {
+  width: 100%; max-width: 420px;
+  background: var(--oli-bg); border: 1px solid var(--oli-border);
+  border-radius: 22px; overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.3);
+}
+.oli-modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 22px 14px;
+}
+.oli-modal-header h3 { margin: 0; font-size: 17px; font-weight: 700; color: var(--oli-text); }
+.oli-modal-close { background: none; border: none; cursor: pointer; color: var(--oli-text); opacity: 0.5; padding: 4px; border-radius: 8px; display: flex; }
+.oli-modal-close:hover { opacity: 1; background: var(--oli-active-card); }
+.oli-modal-body { padding: 4px 22px 22px; }
+.oli-field { margin-bottom: 16px; }
+.oli-field-label { display: block; font-size: 12px; font-weight: 600; color: var(--oli-text); opacity: 0.75; margin-bottom: 7px; }
+.oli-input {
+  width: 100%; box-sizing: border-box;
+  padding: 11px 13px; border-radius: 12px;
+  border: 1px solid var(--oli-border); background: var(--oli-tab-bg);
+  color: var(--oli-text); font-size: 14px; outline: none;
+  transition: border-color 0.15s ease;
+}
+.oli-input:focus { border-color: var(--oli-green-active); }
+.oli-check-row { display: flex; align-items: center; gap: 9px; cursor: pointer; font-size: 13px; color: var(--oli-text); }
+.oli-hint { font-size: 11.5px; opacity: 0.55; margin-top: 6px; color: var(--oli-text); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MODERN POLISH LAYER — cohesive depth, focus, motion & surface refinements
+   applied on top of the base components above. Additive (source-order wins);
+   no structural/layout changes, so it can't break screen composition.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Motion primitives reused below. */
+@keyframes oli-pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes oli-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ── Focus-visible: a single consistent keyboard focus ring everywhere ─────── */
+.oli-app button:focus-visible,
+.oli-app a:focus-visible,
+.oli-app input:focus-visible,
+.oli-app textarea:focus-visible,
+.oli-app select:focus-visible {
+  outline: none;
+  box-shadow: var(--oli-focus-ring);
+}
+
+/* ── Inputs: soft glow on focus instead of just a border swap ──────────────── */
+.oli-input:focus,
+.oli-input:focus-visible {
+  border-color: var(--oli-green-active);
+  box-shadow: var(--oli-focus-ring);
+}
+.oli-chat-composer:focus-within {
+  border-color: var(--oli-green-active);
+  box-shadow: var(--oli-focus-ring);
+}
+
+/* ── Screen headers: stronger hierarchy + a short accent underline ─────────── */
+.oli-screen-head h1 {
+  font-size: 23px;
+  letter-spacing: -0.4px;
+  position: relative;
+  display: inline-block;
+}
+.oli-screen-head h1::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  width: 34px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--oli-green) 0%, var(--oli-green-active) 100%);
+}
+.oli-screen-head p { margin-top: 12px; }
+
+/* ── Buttons: press feedback + real elevation on the primary/gold CTAs ─────── */
+.oli-btn { transition: transform 0.12s var(--oli-ease), background 0.15s ease,
+                       border-color 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease; }
+.oli-btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+.oli-btn-primary:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(141, 187, 116, 0.38); transform: translateY(-1px); }
+.oli-btn-gold { box-shadow: 0 4px 14px rgba(238, 176, 17, 0.28); }
+.oli-btn-gold:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(238, 176, 17, 0.38); transform: translateY(-1px); }
+
+/* ── Cards: subtle raised surface + smoother, springier hover ──────────────── */
+.oli-circle-card,
+.oli-create-card,
+.oli-member-row,
+.oli-picker-row {
+  background-image: linear-gradient(180deg, var(--oli-surface-raise), transparent);
+  box-shadow: var(--oli-shadow-sm);
+  transition: transform 0.2s var(--oli-ease), border-color 0.18s ease, box-shadow 0.2s ease, background 0.18s ease;
+}
+.oli-circle-card:hover,
+.oli-create-card:hover { box-shadow: var(--oli-shadow-md); transform: translateY(-2px); }
+.oli-member-row:hover,
+.oli-picker-row:hover { box-shadow: var(--oli-shadow-md); }
+.oli-circle-card.active { box-shadow: 0 8px 24px -10px rgba(141, 187, 116, 0.5); }
+
+/* Avatars get a soft glow so they read as the focal point of each card. */
+.oli-circle-avatar,
+.oli-detail-avatar { box-shadow: 0 6px 16px -6px rgba(91, 168, 49, 0.55); }
+
+/* ── Chat: bubbles with depth, own-messages with a colored glow ────────────── */
+.oli-msg-bubble { box-shadow: var(--oli-shadow-sm); }
+.oli-msg-row.mine .oli-msg-bubble { box-shadow: 0 6px 16px -8px rgba(91, 168, 49, 0.6); }
+.oli-msg-row { animation: oli-fade-up 0.22s var(--oli-ease) both; }
+.oli-chat-send { transition: transform 0.14s var(--oli-ease), filter 0.15s ease, box-shadow 0.15s ease;
+                 box-shadow: 0 5px 14px -5px rgba(91, 168, 49, 0.6); }
+.oli-chat-send:not(:disabled):hover { transform: scale(1.06); filter: brightness(1.05); }
+.oli-chat-send:not(:disabled):active { transform: scale(0.94); }
+
+/* ── Detail tab pills: springy active swap ─────────────────────────────────── */
+.oli-detail-tab { transition: color 0.15s ease, background 0.18s var(--oli-ease), box-shadow 0.18s ease; }
+.oli-detail-tab.active { box-shadow: var(--oli-shadow-sm); }
+
+/* ── Modals: entrance animation + deeper, softer shadow ────────────────────── */
+.oli-modal { box-shadow: var(--oli-shadow-lg); animation: oli-pop-in 0.26s var(--oli-ease) both; }
+.oli-modal-overlay { animation: oli-fade-up 0.2s ease both; }
+
+/* ── Empty-state badges: gentle idle float so blank screens feel alive ─────── */
+@keyframes oli-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.oli-circle-empty .oli-empty-badge { animation: oli-float 4s ease-in-out infinite; box-shadow: var(--oli-shadow-sm); }
+
+/* ── Toggle groups (inbox/outbox): animated active pill ────────────────────── */
+.oli-chat-toggle button { transition: background 0.2s var(--oli-ease), color 0.2s ease, box-shadow 0.2s ease; }
+.oli-chat-toggle button.active { box-shadow: 0 4px 12px -4px rgba(91, 168, 49, 0.5); }
+
+/* Respect users who prefer reduced motion — kill the decorative animations. */
+@media (prefers-reduced-motion: reduce) {
+  .oli-app *,
+  .oli-app *::before,
+  .oli-app *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ██  OLI — RESPONSIVE & COMFORT LAYER
+   ═══════════════════════════════════════════════════════════════════════════
+   The header at the top of this file describes the UI as "full-width
+   responsive", but until now the only @media rule in it was the
+   reduced-motion block — there were no width breakpoints at all, so the
+   layout could not actually respond to the window being resized. This layer
+   adds that, plus the comfort rules that stop the UI from becoming awkward
+   at small sizes or on touch input.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Wide screens ─────────────────────────────────────────────────────────
+   Content is capped at 1100px for readability (line length), but on very
+   wide monitors that cap leaves the page feeling empty and off-centre next
+   to a left rail. Widen the measure a little and let cards breathe. */
+@media (min-width: 1600px) {
+  .oli-content-inner { max-width: 1280px; padding-inline: 12px; }
+  .oli-create-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+}
+
+/* ─── Laptop ───────────────────────────────────────────────────────────────
+   Tighten the rail and gutters before anything is forced to wrap. */
+@media (max-width: 1100px) {
+  .oli-app { --oli-rail-collapsed: 64px; --oli-rail-expanded: 200px; }
+  .oli-content-inner { padding-inline: 4px; }
+  .oli-create-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+}
+
+/* ─── Tablet ───────────────────────────────────────────────────────────────
+   The expanded rail costs too much width here; keep it collapsed so it can
+   never squeeze the content column into an unreadable strip. */
+@media (max-width: 860px) {
+  .oli-app { --oli-rail-collapsed: 56px; --oli-rail-expanded: 56px; }
+  .oli-header { padding: 12px 14px; }
+  .oli-logo { font-size: 24px; }
+  .oli-header-right { gap: 12px; }
+  .oli-create-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); }
+  .oli-screen-head { padding-inline: 12px; }
+}
+
+/* ─── Narrow / phone-width window ──────────────────────────────────────────
+   Below this the side rail stops being viable at all. It is hidden and the
+   content takes the full width — the drawer remains the way to navigate, so
+   nothing becomes unreachable. */
+@media (max-width: 640px) {
+  .oli-side { display: none; }
+  .oli-header { padding: 10px 12px; }
+  .oli-logo { font-size: 21px; }
+  .oli-content-inner { padding-inline: 2px; }
+  .oli-create-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 12px 10px;
+  }
+  .oli-sync-left { margin: 8px; }
+  /* Any row that pairs a label with an action stacks instead of crushing */
+  .oli-circles-list-actions,
+  .oli-detail-header,
+  .oli-check-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .oli-modal { width: calc(100vw - 24px); max-width: none; }
+}
+
+@media (max-width: 420px) {
+  .oli-create-grid { grid-template-columns: 1fr; }
+  .oli-app { --oli-radius: 14px; --oli-radius-sm: 10px; }
+  .oli-logo { font-size: 19px; }
+}
+
+/* ─── Short viewports ──────────────────────────────────────────────────────
+   Laptops with devtools open, or split-screen windows. Reclaim vertical
+   space from the chrome so the content area stays usable. */
+@media (max-height: 600px) {
+  .oli-header { padding-block: 8px; }
+  .oli-logo { font-size: 20px; }
+  .oli-create-grid { padding-block: 10px; }
+}
+
+/* ─── Touch / coarse pointer ───────────────────────────────────────────────
+   Hover lifts are meaningless without a real pointer and leave controls
+   stuck in their hover state after a tap. Trade them for larger targets. */
+@media (hover: none) {
+  .oli-create-card:hover,
+  .oli-circle-card:hover,
+  .oli-btn:hover,
+  .oli-picker-row:hover {
+    transform: none;
+  }
+}
+
+@media (pointer: coarse) {
+  /* 44px is the smallest reliably tappable target. */
+  .oli-btn,
+  .oli-btn-sm,
+  .oli-btn-icon,
+  .oli-header-btn,
+  .oli-side-item,
+  .oli-chat-send,
+  .oli-picker-row,
+  .oli-check-row {
+    min-height: 44px;
+  }
+  .oli-input,
+  .oli-app input,
+  .oli-app textarea,
+  .oli-app select {
+    min-height: 44px;
+    /* >=16px stops iOS/iPadOS zooming the viewport when the field is focused */
+    font-size: 16px;
+  }
+}
+
+/* ─── Focus ────────────────────────────────────────────────────────────────
+   The existing focus-visible block covers the common controls; these are the
+   custom-role elements it misses (cards and rows that act as buttons).
+   Without this, keyboard users lose their place entirely on those screens. */
+.oli-create-card:focus-visible,
+.oli-circle-card:focus-visible,
+.oli-picker-row:focus-visible,
+.oli-side-item:focus-visible,
+.oli-ritual-card:focus-visible,
+.oli-chat-toggle button:focus-visible {
+  outline: 3px solid var(--oli-green-active);
+  outline-offset: 2px;
+  box-shadow: var(--oli-focus-ring);
+}
+
+/* ─── High contrast ────────────────────────────────────────────────────────
+   Soft hairlines and low-opacity fills vanish for users who need contrast.
+   Give every surface a real border and drop the translucency. */
+@media (prefers-contrast: more) {
+  .oli-app {
+    --oli-hairline: rgba(7, 59, 76, 0.36);
+    --oli-active-card: rgba(91, 168, 49, 0.22);
+  }
+  .oli-app[data-theme='dark'] {
+    --oli-hairline: rgba(255, 255, 255, 0.34);
+    --oli-active-card: rgba(141, 187, 116, 0.28);
+  }
+  .oli-create-card,
+  .oli-circle-card,
+  .oli-btn,
+  .oli-input,
+  .oli-modal {
+    border: 1px solid var(--oli-text);
+  }
+  /* Secondary text is routinely dimmed with opacity in this file; at high
+     contrast that is exactly the wrong move. */
+  .oli-screen-head p,
+  .oli-sync-text,
+  .oli-circle-card-meta { opacity: 1; }
+}
+
+@media (forced-colors: active) {
+  .oli-create-card,
+  .oli-circle-card,
+  .oli-btn,
+  .oli-input { border: 1px solid ButtonBorder; }
+  .oli-side-item.active,
+  .oli-chat-toggle button.active { outline: 2px solid Highlight; }
+}
+
+/* ─── Reduced motion, completed ────────────────────────────────────────────
+   The existing block neutralises durations, but a transform applied on hover
+   still jumps instantly, and the infinite float keeps looping. Stop both. */
+@media (prefers-reduced-motion: reduce) {
+  .oli-create-card:hover,
+  .oli-circle-card:hover,
+  .oli-btn:hover,
+  .oli-picker-row:hover { transform: none !important; }
+
+  .oli-circle-empty .oli-empty-badge { animation: none !important; }
+}
+
+/* ─── Text comfort ─────────────────────────────────────────────────────────
+   DIDs, hashes and filenames are long and unbreakable; without this they
+   push their container wider and introduce horizontal scrolling. */
+.oli-app .oli-circle-card-name,
+.oli-app .oli-detail-sub,
+.oli-app .oli-bubble,
+.oli-app code {
+  overflow-wrap: anywhere;
+}
+
+/* Dimmed secondary text is used widely (opacity 0.6-0.65). Raise the floor:
+   below ~0.75 on this warm canvas it drops under the AA threshold even
+   though the underlying colour token passes. */
+.oli-screen-head p,
+.oli-sync-text,
+.oli-circle-card-meta,
+.oli-detail-sub { opacity: 0.78; }
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ██  OLI — ELEVATION & AESTHETIC PASS
+   ═══════════════════════════════════════════════════════════════════════════
+   The single biggest reason this UI read as flat: 14 different surfaces were
+   painted with `background: var(--oli-bg)` — the exact colour of the page
+   behind them — so cards, bubbles and composers dissolved into the canvas and
+   only a 1px hairline suggested they existed at all.
+
+   The fix is a proper elevation ladder. Each step up is a lighter surface AND
+   a slightly larger shadow, because real depth needs both: lightness alone
+   reads as a colour change, shadow alone reads as a smudge.
+
+       canvas    --oli-bg          the page
+       raised    --oli-surface     cards, composers, bubbles
+       inset     --oli-tab-bg      wells things sit *inside* of
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Raised surfaces ──────────────────────────────────────────────────────── */
+.oli-bubble,
+.oli-chat-composer,
+.oli-reflect-input,
+.oli-msg-bubble {
+  background: var(--oli-surface);
+  box-shadow: var(--oli-shadow-sm);
+}
+
+/* ─── Reflection panel ─────────────────────────────────────────────────────
+   Was a hard-coded `height: 460px`, which is why it rendered as a large empty
+   slab on any screen with little conversation in it — the box was sized to a
+   number rather than to its content or its container. Now it grows with the
+   viewport and stops at a sensible cap. */
+.oli-reflect {
+  height: auto;
+  flex: 1;
+  min-height: 320px;
+  max-height: min(62vh, 560px);
+  margin: 12px 10px;
+}
+
+/* Reads as a recessed well the conversation sits inside: slightly darker than
+   the canvas, with the shadow thrown *inward*. That inversion is what
+   separates "container" from "card" without needing a heavier border. */
+.oli-reflect-box {
+  background: var(--oli-tab-bg);
+  border-color: var(--oli-hairline);
+  box-shadow: inset 0 1px 3px rgba(7, 59, 76, 0.06);
+}
+.oli-app[data-theme='dark'] .oli-reflect-box {
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.oli-reflect-title {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--oli-gold-text);
+  opacity: 1;
+}
+
+/* ─── Ritual cards ─────────────────────────────────────────────────────────
+   These are the first thing on the screen and were plain outlined boxes.
+   Given a raised surface, a real hover, and an active state that uses the
+   green as a tint + rail rather than only a border colour. */
+.oli-ritual-card {
+  background: var(--oli-surface);
+  border-color: var(--oli-hairline);
+  box-shadow: var(--oli-shadow-sm);
+  transition:
+    transform 0.18s var(--oli-ease),
+    box-shadow 0.18s var(--oli-ease),
+    border-color 0.18s ease,
+    background 0.18s ease;
+  overflow: hidden;
+  position: relative;
+}
+.oli-ritual-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--oli-shadow-md);
+  border-color: var(--oli-green);
+}
+.oli-ritual-card:active { transform: translateY(0); }
+
+.oli-ritual-card.active {
+  background:
+    linear-gradient(180deg, var(--oli-active-card) 0%, transparent 100%),
+    var(--oli-surface);
+  border-color: var(--oli-green);
+  box-shadow: var(--oli-shadow-md);
+}
+/* Accent rail on the active card — a second, non-colour cue so the active
+   state does not depend on hue perception alone. */
+.oli-ritual-card.active::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--oli-green) 0%, var(--oli-gold) 100%);
+}
+
+.oli-ritual-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* ─── Left rail ────────────────────────────────────────────────────────────
+   Active item gets a filled pill plus a gold edge marker, so it is legible at
+   a glance even when the rail is collapsed to icons only. */
+.oli-side-item {
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.oli-side-item:hover { background: var(--oli-active-card); }
+
+.oli-side-item.active {
+  background: var(--oli-active-card);
+  font-weight: 600;
+}
+.oli-side-item.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 22px;
+  border-radius: 0 3px 3px 0;
+  background: var(--oli-gold);
+}
+
+/* ─── Header ───────────────────────────────────────────────────────────────
+   A hairline under the header anchors it to the page instead of letting the
+   logo float in space. */
+.oli-header {
+  border-bottom: 1px solid var(--oli-hairline);
+  background: var(--oli-bg);
+}
+
+.oli-logo {
+  /* The serif logo carries the brand; give it a touch more presence. */
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.oli-app[data-theme='dark'] .oli-logo { text-shadow: 0 0 22px rgba(238, 176, 17, 0.28); }
+
+/* ─── Sync strip ───────────────────────────────────────────────────────────── */
+.oli-sync {
+  background: var(--oli-surface);
+  border-color: var(--oli-hairline);
+}
+.oli-sync-dot {
+  box-shadow: 0 0 0 3px var(--oli-active-card);
+}
+
+/* ─── Composer / inputs ────────────────────────────────────────────────────
+   A focus-within ring on the whole composer, so focus is obvious even though
+   the visible border belongs to the wrapper rather than the input itself. */
+.oli-chat-composer:focus-within,
+.oli-reflect-input:focus-within {
+  border-color: var(--oli-green);
+  box-shadow: var(--oli-focus-ring);
+}
+.oli-reflect-input input::placeholder {
+  /* was a hard-coded #999 — fails contrast on the light canvas and ignores
+     the theme entirely */
+  color: var(--oli-brown);
+  opacity: 0.8;
+}
+
+/* ─── Cards elsewhere (Circles, Create) ────────────────────────────────────── */
+.oli-create-card,
+.oli-circle-card {
+  background: var(--oli-surface);
+  border-color: var(--oli-hairline);
+  box-shadow: var(--oli-shadow-sm);
+  transition:
+    transform 0.18s var(--oli-ease),
+    box-shadow 0.18s var(--oli-ease),
+    border-color 0.18s ease;
+}
+.oli-create-card:hover,
+.oli-circle-card:hover {
+  box-shadow: var(--oli-shadow-md);
+}
+
+/* ─── Section headings ─────────────────────────────────────────────────────── */
+.oli-screen-head h2,
+.oli-section-title {
+  letter-spacing: -0.015em;
+}
+
+/* ─── Message bubbles ──────────────────────────────────────────────────────
+   Own messages carry the brand green as a fill; --oli-on-fill is the verified
+   readable ink for that surface (4.75:1). */
+.oli-msg-row.mine .oli-msg-bubble {
+  background: var(--oli-green);
+  color: var(--oli-on-fill);
+  border-color: transparent;
+}
+.oli-bubble.user {
+  background: var(--oli-green);
+  color: var(--oli-on-fill);
+  border-color: transparent;
+}
+
+/* ─── Home screen fill ─────────────────────────────────────────────────────
+   The reflection panel was capped, leaving a band of dead canvas under the
+   composer on tall windows. Scoped with :has() so ONLY the home screen (the
+   one that actually contains .oli-reflect) becomes a filling flex column —
+   the other screens sharing .oli-content-inner keep their normal flow, and
+   the ones that already opt in via inline styles are unaffected. */
+.oli-content-inner:has(> .oli-reflect) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100%;
+}
+.oli-content-inner:has(> .oli-reflect) .oli-reflect {
+  max-height: none;
+}
+
+/* Five ritual cards cannot share a narrow window without becoming unreadably
+   cramped. Below the rail breakpoint they scroll horizontally instead — the
+   standard pattern, and it keeps each card at a comfortable tap size. */
+@media (max-width: 640px) {
+  .oli-ritual-row {
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-inline: 10px;
+    padding-bottom: 4px;
+  }
+  .oli-ritual-row::-webkit-scrollbar { display: none; }
+  .oli-ritual-card {
+    flex: 0 0 auto;
+    min-width: 104px;
+    scroll-snap-align: start;
+  }
+}
+
+/* ─── Drawer legibility ────────────────────────────────────────────────────
+   Measured on rendered pixels, the drawer was the worst area in the whole UI
+   (1.77:1 - 2.93:1). Two causes, both fixed here:
+     1. It paints its own background, but used text tokens validated against
+        the page background — on the dark theme the drawer is a MID-tone, so
+        those tokens were far too dark.
+     2. `opacity: 0.6` on the section headers, which silently removes ~40% of
+        whatever contrast the colour had. Weight and letter-spacing already
+        mark these as secondary; the opacity was doing no extra work. */
+.oli-drawer-section-text {
+  opacity: 1;
+  color: var(--oli-drawer-muted);
+}
+.oli-drawer-item .oli-drawer-item-title { color: var(--oli-drawer-text); }
+.oli-drawer-email { color: var(--oli-drawer-muted); }
+.oli-drawer-name { color: var(--oli-drawer-text); }
+
+/* Sign-out is marked up with an inline style="color:#e06666", which beats any
+   normal selector, so this needs !important to reach it. The colour is also
+   theme-blind — it fails on both drawer backgrounds. */
+.oli-drawer-item .oli-drawer-item-title[style] { color: var(--oli-drawer-danger) !important; }
+
+/* The reflection title sits on the recessed well (--oli-tab-bg), which is
+   darker than the canvas the gold token was measured against — 4.35:1. */
+.oli-reflect-title { color: #866209; }
+.oli-app[data-theme='dark'] .oli-reflect-title { color: var(--oli-gold-text); }
+
+/* ─── Remaining legibility fixes (found by auditing rendered pixels on every
+       screen, rather than trusting the token values in isolation) ──────────── */
+
+/* Secondary copy was dimmed with opacity, which removes contrast the colour
+   token had already been chosen to provide. 0.8 keeps the visual hierarchy
+   while staying above AA. */
+.oli-create-desc { opacity: 0.8; }
+.oli-circle-empty p { opacity: 0.8; }
+
+/* Filled status toasts: on the dark theme --red is a LIGHT red (it is designed
+   as text on a dark canvas), so white-on-red inverted to ~2.4:1. Filled
+   surfaces need dark ink; only the light theme's red is dark enough for white. */
+.oli-app[data-theme='dark'] .toast.error,
+.oli-app[data-theme='dark'] .toast.error * { color: #2a0b10; }
+
+/* The inbox/outbox toggle set white text on the green fill (#fff on #62b635
+   ~2.5:1). Green at a fill-appropriate lightness is far too light to carry
+   white text — --oli-on-fill is the ink already verified against it (4.75:1),
+   and it is theme-aware, unlike the hard-coded #fff. */
+.oli-chat-toggle button.active { color: var(--oli-on-fill); }

@@ -1,0 +1,27 @@
+[package]
+name = "pzdb-wasm"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Official BLAKE3 crate — same algorithm as @noble/hashes/blake3.js (pure JS,
+# ~7.7 MB/s per hash-worker.ts's own measurement), compiled to native-speed
+# WASM instead of interpreted/JIT'd JS.
+blake3 = "1"
+wasm-bindgen = "0.2"
+# Byte-array <-> base64 for yjs-codec.ts — replaces a manual per-byte JS
+# loop (String.fromCharCode/charCodeAt) with a direct Rust conversion.
+base64 = "0.22"
+
+# At-rest vault encryption (src/vault_cipher.rs). Same version/feature set as
+# przma-platform's crypto.rs so the on-disk format is identical. No default
+# features: the caller supplies the random nonce prefix, so no RNG is needed and
+# nothing here depends on `getrandom` (which needs extra glue under WASM).
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc", "stream"] }
+
+[profile.release]
+opt-level = 3
+lto = true

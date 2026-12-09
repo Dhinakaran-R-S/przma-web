@@ -1,0 +1,101 @@
+/*
+ * polish.css — one look for every screen. Loaded last, so it settles headers, buttons, cards, lists, inputs and empty states
+ * the same way everywhere. Colours come from the theme variables, so light and dark both follow.
+ */
+.oli-app {
+  --r-card: 18px;
+  --r-control: 12px;
+  --lift: 0 1px 2px rgba(7, 59, 76, 0.05), 0 8px 24px -18px rgba(7, 59, 76, 0.35);
+  --lift-hover: 0 2px 4px rgba(7, 59, 76, 0.06), 0 14px 30px -18px rgba(7, 59, 76, 0.45);
+  --surface-card: var(--oli-tab-bg);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* headings */
+.oli-app .oli-screen-head { padding: 10px 18px 2px; }
+.oli-app .oli-screen-head h1 { font-size: 26px; font-weight: 750; letter-spacing: -0.02em; margin: 8px 0 2px; }
+.oli-app .oli-screen-head p { font-size: 13.5px; opacity: 0.65; }
+.oli-app .oli-section-title { letter-spacing: -0.005em; }
+
+/* buttons: rounded, calm, with a visible keyboard focus */
+.oli-app .oli-btn { border-radius: 999px; font-weight: 600; transition: background 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s; }
+.oli-app .oli-btn:active:not(:disabled) { transform: scale(0.97); }
+.oli-app .oli-btn-primary { border-color: transparent; box-shadow: 0 8px 18px -12px rgba(46, 125, 50, 0.7); }
+.oli-app button:focus-visible, .oli-app a:focus-visible { outline: 2px solid var(--oli-green-active); outline-offset: 2px; }
+
+/* fields */
+.oli-app .oli-input { border-radius: var(--r-control); padding: 11px 14px; transition: border-color 0.15s, box-shadow 0.15s; }
+.oli-app .oli-input:focus { outline: none; border-color: var(--oli-green); box-shadow: 0 0 0 4px rgba(91, 168, 49, 0.16); }
+
+/* tabs and filter chips: one pill shape */
+.oli-app .hub-tab, .oli-app .commons-kind { border-radius: 999px; font-weight: 600; }
+
+/* lists: each row a soft card */
+.oli-app .oli-member-row, .oli-app .oli-circle-card {
+  border-radius: var(--r-card); border: 1px solid var(--oli-border); background: var(--surface-card);
+  padding: 12px 14px; margin-bottom: 8px; box-shadow: none; transition: box-shadow 0.15s, transform 0.15s, border-color 0.15s;
+}
+.oli-app .oli-circle-card:hover, .oli-app a.oli-member-row:hover { box-shadow: var(--lift-hover); transform: translateY(-1px); }
+.oli-app .oli-circle-avatar, .oli-app .oli-member-avatar {
+  border-radius: 50%; font-weight: 700; color: #fff; background: linear-gradient(140deg, var(--oli-green), var(--oli-green-active));
+}
+.oli-app .oli-circle-card-name, .oli-app .oli-member-name { font-weight: 650; letter-spacing: -0.005em; }
+
+/* empty screens invite, they do not apologise */
+.oli-app .oli-circle-empty { padding: 44px 24px; gap: 10px; border: 1px dashed var(--oli-border); border-radius: var(--r-card); margin: 8px 0; }
+.oli-app .oli-circle-empty h3 { font-size: 17px; font-weight: 700; }
+.oli-app .oli-circle-empty p { font-size: 13.5px; opacity: 0.65; max-width: 42ch; }
+
+/* windows */
+.oli-app .oli-modal, .oli-app .cal-modal { border-radius: 22px; }
+
+/* screens arrive gently */
+.oli-app .oli-content > * { animation: polish-in 0.22s ease both; }
+@keyframes polish-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .oli-app .oli-content > * { animation: none; } }
+
+/* home */
+.oli-app .today-card, .oli-app .today-area { border-radius: var(--r-card); box-shadow: var(--lift); }
+
+/* ── calendar: controls and the list view in the app's own colours ── */
+.oli-app .cal-grid-wrap { border-radius: var(--r-card); box-shadow: var(--lift); }
+.oli-app .sx__calendar-header { padding: 10px 14px; gap: 8px; }
+.oli-app .sx__today-button, .oli-app .sx__view-selection-selected-item, .oli-app .sx__date-input, .oli-app .sx__timezone-select-selected-item {
+  border-radius: 999px; min-height: 38px;
+}
+.oli-app .sx__date-input-label, .oli-app .sx__view-selection-label, .oli-app .sx__timezone-select-label { display: none; }
+.oli-app .sx__list-day-header {
+  background: transparent; color: var(--oli-green-active); font-weight: 700; padding: 16px 18px 6px;
+}
+.oli-app .sx__list-event { padding: 8px 18px; border-bottom: 1px solid var(--oli-border); }
+.oli-app .sx__list-day-events { max-width: 760px; }
+.oli-app .sx__list-event:hover { background: var(--oli-active-card); }
+/* "Next 14 days" would only repeat the list */
+.oli-app [data-testid='graphql-calendar-status']:has(.sx__list-wrapper) > [data-testid='upcoming'] { display: none; }
+
+/* ── phone: five places along the bottom, the rest behind More ── */
+@media (max-width: 640px) {
+  .oli-app .oli-side-list { overflow: visible; justify-content: space-around; }
+  .oli-app .oli-side-list > .oli-side-item:not([data-primary]) { display: none; }
+  .oli-app .oli-side.more-open .oli-side-list { flex-wrap: wrap; }
+  .oli-app .oli-side.more-open .oli-side-list > .oli-side-item { display: flex; flex: 0 0 20%; }
+  .oli-app .oli-screen-head h1 { font-size: 22px; }
+  .oli-app .oli-member-row { flex-wrap: wrap; }
+}
+
+/* ── Chats like a messenger on wide screens: the list stays, the conversation opens beside it ── */
+.oli-app .chat-split { display: grid; grid-template-columns: minmax(300px, 360px) 1fr; height: 100%; min-height: 0; flex: 1; }
+.oli-app .chat-split > * { min-height: 0; display: flex; flex-direction: column; overflow: auto; animation: none; }
+.oli-app .chat-split .oli-content-inner { max-width: none; width: auto; margin: 0; }
+.oli-app .chat-split-list { border-right: 1px solid var(--oli-border); }
+.oli-app .chat-split-empty { margin: auto; text-align: center; padding: 24px; color: var(--oli-text); }
+.oli-app .chat-split-empty h2 { font-size: 18px; margin: 10px 0 4px; }
+.oli-app .chat-split-empty p { margin: 0; opacity: 0.65; font-size: 13.5px; }
+.oli-app .chat-split-list .oli-circle-card.current { border-color: var(--oli-green); background: var(--oli-active-card); }
+
+/* calendar list centred on wide screens */
+.oli-app .sx__list-day-events, .oli-app .sx__list-day-header { max-width: 760px; margin-left: auto; margin-right: auto; }
+
+/* the list is already in view, so there is nothing to go back to */
+.oli-app .chat-split [data-testid='chat-back'] { display: none; }

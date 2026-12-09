@@ -1,0 +1,188 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   One set of colours inside the app.
+
+   Two stylesheets meet here. The shell (mobile.css, --oli-*) is cream by
+   default with a dark mode. vault.css (--surface, --text, --accent, …) is DARK
+   unless <html data-theme="light"> is set, which the app never does. So every
+   dialog, form and list written against vault.css came out dark-on-cream: dark
+   event dialogs with unreadable text, white labels on a cream page.
+
+   Inside .oli-app the vault.css names are therefore pointed at the shell's
+   palette. Dark mode follows, because the --oli-* values change with it.
+   The sign-in screen is outside .oli-app and keeps its own look.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.oli-app {
+  color-scheme: light;
+
+  --bg: var(--oli-bg);
+  --bg-0: var(--oli-surface);
+  --bg-1: var(--oli-surface);
+  --bg-2: var(--oli-bg);
+  --bg-3: var(--oli-tab-bg);
+  --surface: var(--oli-surface);
+  --surface-solid: var(--oli-surface);
+  --surface-2: var(--oli-tab-bg);
+  --surface-3: var(--oli-active-card);
+  --line: var(--oli-border);
+  --border: var(--oli-border);
+  --border-hover: var(--oli-green-active);
+
+  --fg: var(--oli-text);
+  --text: var(--oli-text);
+  --text-dim: #4a5f69;    /* 6.1:1 on cream */
+  --text-muted: #586a73;  /* 5.0:1 on cream */
+
+  /* The hsl parts too: vault.css builds some gradients from them. */
+  --accent-h: 98;
+  --accent-s: 53%;
+  --accent-l: 31%;
+  --accent: var(--oli-green-active);
+  --accent-bright: var(--oli-green-active);
+  --accent-soft: var(--oli-active-card);
+  --accent-glow: rgba(91, 168, 49, 0.25);
+  --accent-contrast: #ffffff;
+
+  --green: var(--oli-green-active);
+  --green-soft: var(--oli-active-card);
+  --red: #b93426;
+  --red-soft: rgba(192, 57, 43, 0.1);
+  --info: #1f5fa8;
+  --info-soft: rgba(31, 95, 168, 0.1);
+  --amber: #8a5a00;
+  --amber-soft: rgba(238, 176, 17, 0.14);
+
+  --shadow-sm: var(--oli-shadow-sm);
+  --shadow: var(--oli-shadow-md);
+  --shadow-lg: var(--oli-shadow-lg);
+
+  --canvas-toolbar-bg: var(--oli-tab-bg);
+  --canvas-card-bg: var(--oli-surface);
+  --canvas-grid-line: rgba(7, 59, 76, 0.07);
+}
+
+.oli-app[data-theme='dark'] {
+  color-scheme: dark;
+
+  --text-dim: #93b4d4;
+  --text-muted: #85a5c6;
+
+  --accent-s: 36%;
+  --accent-l: 59%;
+  --accent-contrast: #010f1d;
+  --accent-glow: rgba(141, 187, 116, 0.3);
+
+  --red: #f8b2aa;
+  --red-soft: rgba(248, 178, 170, 0.14);
+  --info: #8ec5ff;
+  --info-soft: rgba(142, 197, 255, 0.14);
+  --amber: #eeb011;
+
+  --canvas-grid-line: rgba(189, 224, 254, 0.07);
+}
+
+/* ── Alignment ──────────────────────────────────────────────────────────── */
+
+/* A person or file row: the name on one line, the detail under it. */
+.oli-app .oli-member-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.oli-app .oli-member-info .oli-hint {
+  margin-top: 0;
+}
+
+/* Dialog buttons keep clear of the last field or checkbox. */
+.oli-app .oli-modal-body > div:last-child:not(.oli-field) {
+  margin-top: 16px;
+}
+.oli-app .oli-modal-body .oli-check-row {
+  margin-bottom: 6px;
+}
+
+/* A choice inside a form group is a sentence, not a small-capitals field label. */
+.oli-app .form-group label.oli-check-row {
+  display: flex;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text);
+  max-width: 440px;
+  margin-bottom: 6px;
+}
+
+.oli-app input[type='file'] {
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+}
+.oli-app input[type='file']::file-selector-button {
+  margin-right: 10px;
+  padding: 7px 14px;
+  border: 1px solid var(--oli-border);
+  border-radius: 10px;
+  background: var(--oli-surface);
+  color: var(--oli-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.oli-app .form-group label.oli-check-row {
+  display: flex;
+  width: 100%;
+}
+
+/* Date and time fields must shrink with their dialog instead of running out of it. */
+.oli-app .cal-form-row .cal-field {
+  min-width: 0;
+}
+.oli-app .cal-field input,
+.oli-app .cal-field select {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .oli-app .cal-form-row:not(.cal-source-toggle) {
+    flex-direction: column;
+  }
+  /* The storage strip stays short on a phone. */
+  .oli-app [data-testid='sync-status-bar'] {
+    gap: 2px 8px;
+    padding: 3px 10px;
+    font-size: 10px;
+  }
+}
+
+/* ── Event details: the private note looks like every other field ───────── */
+.oli-app .cal-modal-body label[for='private-note'] {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.oli-app .cal-modal-body textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--oli-border);
+  border-radius: var(--radius-sm);
+  background: var(--oli-surface);
+  color: var(--oli-text);
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+.oli-app .cal-modal-body [data-testid='private-note-save'] {
+  align-self: flex-end;
+}
+
+/* The calendar grid comes with its library's purple; use the app's green. */
+.oli-app .sx-react-calendar-wrapper,
+.oli-app .sx__calendar-wrapper {
+  --sx-color-primary: var(--oli-green-active);
+  --sx-color-on-primary: var(--accent-contrast);
+  --sx-color-primary-container: var(--oli-active-card);
+  --sx-color-on-primary-container: var(--oli-text);
+}

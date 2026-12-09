@@ -1,0 +1,11 @@
+{
+  "name": "pzdb-wasm",
+  "version": "0.1.0",
+  "files": [
+    "pzdb_wasm_bg.wasm",
+    "pzdb_wasm.js",
+    "pzdb_wasm.d.ts"
+  ],
+  "browser": "pzdb_wasm.js",
+  "types": "pzdb_wasm.d.ts"
+}

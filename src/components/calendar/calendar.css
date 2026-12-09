@@ -1,0 +1,598 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Calendar — styled against this app's own design system (vault.css,
+   "Aurora Vault"), not a new one. Every color/spacing/radius value below
+   is one of that system's tokens, so this page matches the rest of the
+   app (and re-themes automatically when ThemeContext toggles dark/light)
+   instead of looking bolted on.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Event colours (family / individual / holiday) now come from Schedule-X's
+   own `calendars` config in ScheduleXCalendarScreen, which has separate
+   light and dark values — no per-class overrides needed here. */
+
+/* Previous/next month's days filling out the month grid's leading and
+   trailing weeks — confirmed directly in Schedule-X's own source
+   (core.js) that it applies this exact class but ships NO default
+   style for it, which is why they looked identical to the current
+   month's days ("clumsy"). Dimming them, not hiding them — hiding
+   would leave ragged, non-rectangular weeks at the grid's edges. */
+.sx__month-grid-day.is-leading-or-trailing {
+  opacity: 0.38;
+}
+
+.sx__month-grid-day.is-leading-or-trailing .sx__month-grid-day__header-date {
+  color: var(--text-muted);
+}
+
+/* This page was styled against vault.css's tokens, which are DARK unless
+   <html data-theme="light"> is set — and nothing in the app sets that. On the
+   cream Oli shell that produced dark-grey cards and a near-invisible title.
+   Re-point the colour tokens here, from the shell's own light palette
+   (--oli-*), and to a matching dark palette when the app's dark toggle is on
+   (the `cal-dark` class). Spacing/radius tokens are theme-independent and
+   keep coming from vault.css. */
+.cal-page {
+  --surface: #ffffff;
+  --surface-2: #f6ede7;
+  --border: #ecd7cb;
+  --text: #073b4c;
+  --text-muted: #55656e;
+  --text-dim: #61707a;
+  --red: #c0392b;
+  --red-soft: rgba(192, 57, 43, 0.1);
+  --info: #1f5fa8;
+  --info-soft: rgba(31, 95, 168, 0.1);
+  --green: #2f855a;
+  --shadow-sm: 0 1px 2px rgba(7, 59, 76, 0.08), 0 2px 8px -4px rgba(7, 59, 76, 0.12);
+  --shadow: 0 6px 18px -10px rgba(7, 59, 76, 0.25), 0 2px 6px -3px rgba(7, 59, 76, 0.12);
+  color: var(--text);
+}
+
+.cal-page.cal-dark {
+  --surface: #08192b;
+  --surface-2: #0d2338;
+  --border: #272744;
+  --text: #bde0fe;
+  --text-muted: #93b4d4;
+  --text-dim: #7f9fc0;
+  --red: #f8b2aa;
+  --red-soft: rgba(248, 178, 170, 0.14);
+  --info: #8ec5ff;
+  --info-soft: rgba(142, 197, 255, 0.14);
+  --green: #8dbb74;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 10px -5px rgba(0, 0, 0, 0.5);
+  --shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.6), 0 2px 8px -5px rgba(0, 0, 0, 0.5);
+}
+
+.cal-page {
+  padding: var(--sp-6);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  color: var(--text);
+}
+
+.cal-header {
+  margin-bottom: var(--sp-5);
+}
+
+.cal-header h1 {
+  font-size: var(--fs-2xl);
+}
+
+.cal-header p {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  margin-top: var(--sp-1);
+}
+
+/* ── Toolbar: legend, members, world-calendar picker ───────────────── */
+
+.cal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-5);
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.cal-legend {
+  display: flex;
+  gap: var(--sp-4);
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+
+.cal-legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+  margin-right: var(--sp-1);
+}
+
+.cal-members {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.cal-members strong {
+  color: var(--text-dim);
+  font-weight: 600;
+  margin-right: var(--sp-1);
+}
+
+.cal-chip {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 3px var(--sp-3);
+  border-radius: var(--radius-full);
+  font-size: var(--fs-xs);
+}
+
+.cal-chip-owner {
+  background: var(--accent-soft);
+  border-color: var(--accent-glow);
+  color: var(--accent-bright);
+}
+
+.cal-select,
+.cal-form input,
+.cal-form select {
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: var(--fs-sm);
+  font-family: var(--font);
+  transition: border-color var(--transition);
+}
+
+.cal-select:focus,
+.cal-form input:focus,
+.cal-form select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 var(--focus-width) var(--accent-soft);
+}
+
+.cal-today-label {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────── */
+
+.cal-btn-primary,
+.cal-btn-secondary,
+.cal-btn-danger {
+  border-radius: var(--radius-sm);
+  padding: 8px 16px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  transition: background var(--transition-fast), transform var(--transition-fast);
+}
+
+.cal-btn-primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.cal-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.cal-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.cal-btn-secondary {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.cal-btn-secondary:hover {
+  background: var(--surface-3);
+}
+
+.cal-btn-danger {
+  background: var(--red-soft);
+  color: var(--red);
+  border: 1px solid var(--red-soft);
+}
+
+.cal-btn-danger:hover:not(:disabled) {
+  background: var(--red);
+  color: var(--accent-contrast);
+}
+
+.cal-add-btn {
+  margin-left: auto;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-radius: var(--radius-sm);
+  padding: 8px 18px;
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast), filter var(--transition-fast);
+}
+
+.cal-add-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+/* Floating "+" button like the phone app. Hidden on wide screens, where the
+   toolbar's "+ Add event" button is used instead. */
+.cal-fab {
+  display: none;
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 30px;
+  line-height: 1;
+  box-shadow: var(--shadow);
+}
+
+@media (max-width: 700px) {
+  .cal-fab {
+    display: flex;
+  }
+
+  .cal-add-btn {
+    display: none;
+  }
+
+  .cal-page {
+    padding: var(--sp-3);
+  }
+
+  .cal-grid-wrap {
+    padding: var(--sp-2);
+    border-radius: var(--radius-sm);
+  }
+}
+
+/* ── Live/conflict notices ──────────────────────────────────────────── */
+
+.cal-notice {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  margin-bottom: var(--sp-3);
+  border: 1px solid transparent;
+}
+
+.cal-notice-info {
+  background: var(--info-soft);
+  color: var(--info);
+  border-color: var(--info-soft);
+}
+
+.cal-notice-error {
+  background: var(--red-soft);
+  color: var(--red);
+  border-color: var(--red-soft);
+}
+
+/* ── Grid wrapper ────────────────────────────────────────────────────── */
+
+.cal-grid-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+
+/* Schedule-X's own theme hard-requires a definite-height ancestor —
+   confirmed directly in its CSS: `.sx__calendar-wrapper { height: 100%; }`,
+   chained through many nested elements. Month view is a CSS grid, so
+   an oversized fixed height here stretches every day cell taller than
+   its content needs ("extra space") rather than leaving a gap below
+   the grid. 600px keeps 6 rows at a reasonable ~95px each instead of
+   the ~115px the earlier 700px produced. */
+.sx-react-calendar-wrapper {
+  height: 100%;
+}
+
+/* ── Modal ───────────────────────────────────────────────────────────── */
+
+.cal-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: cal-fade-in var(--transition);
+}
+
+.cal-modal {
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  width: min(460px, 92vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  animation: cal-pop-in var(--spring);
+}
+
+.cal-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.cal-modal-head h3 {
+  font-size: var(--fs-lg);
+}
+
+.cal-modal-close {
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.cal-modal-close:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.cal-modal-body {
+  padding: var(--sp-5);
+}
+
+@keyframes cal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cal-pop-in {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* ── Form ────────────────────────────────────────────────────────────── */
+
+.cal-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.cal-form-row {
+  display: flex;
+  gap: var(--sp-3);
+}
+
+.cal-form-row .cal-field {
+  flex: 1;
+}
+
+.cal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-sm);
+}
+
+.cal-field > span {
+  color: var(--text-dim);
+  font-weight: 600;
+  font-size: var(--fs-xs);
+}
+
+.cal-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+
+.cal-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.cal-error {
+  color: var(--red);
+  font-size: var(--fs-xs);
+  background: var(--red-soft);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
+}
+
+/* ── Source toggle (family vs individual) ───────────────────────────── */
+
+.cal-source-toggle {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.cal-source-pill {
+  flex: 1;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  transition: all var(--transition-fast);
+}
+
+.cal-source-pill.is-active[data-source='family'] {
+  background: var(--info-soft);
+  border-color: var(--info);
+  color: var(--info);
+}
+
+.cal-source-pill.is-active[data-source='individual'] {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* ── Event detail modal ─────────────────────────────────────────────── */
+
+.cal-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.cal-source-badge {
+  display: inline-block;
+  width: fit-content;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  padding: 2px var(--sp-3);
+  border-radius: var(--radius-full);
+}
+
+.cal-source-badge-family {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.cal-source-badge-individual {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.cal-detail-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px var(--sp-3);
+  font-size: var(--fs-sm);
+}
+
+.cal-detail-grid dt {
+  color: var(--text-muted);
+}
+
+.cal-detail-grid dd {
+  color: var(--text);
+}
+
+.cal-detail-extra {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: var(--sp-3);
+}
+
+/* ── The calendars on the timeline ─────────────────────────────────────── */
+.cal-calendars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.cal-cal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 4px;
+}
+.cal-cal-chip.is-off {
+  opacity: 0.55;
+}
+.cal-cal-toggle,
+.cal-cal-share {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+}
+.cal-cal-share {
+  text-decoration: underline;
+  font-size: 12px;
+}
+.cal-cal-role {
+  font-size: 11px;
+  opacity: 0.7;
+}
+.cal-legend-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+/* The grid library uses high layer numbers of its own. Keeping the grid in one layer lets the side menu, which opens over the
+   page, always stay on top of it. (The pop-up windows are outside this box, so they still cover everything.) */
+.cal-grid-wrap {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+}
+
+/* ── A calmer calendar: one surface, no boxes inside boxes ───────────── */
+.cal-page { padding-top: var(--sp-4); }
+.cal-header { margin-bottom: var(--sp-3); }
+.cal-header h1 { letter-spacing: -0.015em; }
+.cal-toolbar { background: transparent; border: none; box-shadow: none; padding: 0; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.cal-toolbar .cal-calendars { flex: 1; min-width: 0; }
+.cal-toolbar .cal-chip { background: var(--surface); }
+.cal-toolbar .cal-btn-secondary { background: transparent; border-color: transparent; font-weight: 600; }
+.cal-toolbar .cal-btn-secondary:hover { background: var(--surface); border-color: var(--border); }
+.cal-toolbar .cal-add-btn { border-radius: var(--radius-full); padding-inline: 20px; }
+.cal-grid-wrap { padding: 0; overflow: hidden; }
+.cal-grid-wrap .sx__calendar { border: none; border-radius: inherit; }
+
+@media (max-width: 640px) {
+  .cal-header p { display: none; }
+  .cal-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .cal-toolbar .cal-calendars { flex: none; flex-wrap: nowrap; }
+  .cal-toolbar > *, .cal-calendars > * { flex-shrink: 0; white-space: nowrap; }
+  .cal-grid-wrap { padding: 0; }
+}
+
+
+@media (max-width: 640px) { .cal-fab { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
+
+.cal-form-dates { border: none; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.cal-form-dates:disabled { opacity: 0.55; }

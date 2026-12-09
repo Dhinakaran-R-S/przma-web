@@ -1,0 +1,245 @@
+# PRZMA Multi-Mode Data Canvas + Calendar — GraphQL Schema (draft)
+#
+# This is the API surface for the Calendar mode of the PRZMA data canvas.
+# It is a design draft: verify every scalar/directive mapping (especially
+# DateTime) against whatever Absinthe scalar library you wire up
+# (e.g. absinthe_plug / absinthe_scalars) before treating this as final.
+
+scalar DateTime
+
+enum CircleVisibility {
+  PRIVATE
+  TEAM
+  PUBLIC
+}
+
+enum EventKind {
+  BROADCAST
+  MEETING
+  CONFERENCE
+  TASK
+  DATA_SHARE
+  AGENT_JOB
+  RESOURCE_SHARE
+}
+
+enum EventStatus {
+  DRAFT
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum AgentJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+# The six canvas surfaces. Every CanvasActivity is classified under
+# exactly one of these, independent of its objectType string — this
+# is what makes the activity stream usable as a cross-mode template
+# rather than something calendar-specific.
+enum CanvasMode {
+  VAULT
+  FILES
+  CHAT
+  CALENDAR
+  AI
+  STUDIO
+}
+
+type Circle {
+  id: ID!
+  name: String!
+  visibility: CircleVisibility!
+  ownerId: ID!
+  # Also mirrors this circle's events through PRZMA's existing
+  # ActivityPub-style outbox/inbox/DID sharing. In-platform real-time
+  # sync applies to every circle regardless of this flag.
+  federated: Boolean!
+  members: [CircleMember!]!
+  createdAt: DateTime!
+}
+
+type CircleMember {
+  id: ID!
+  userId: ID!
+  role: String!
+  joinedAt: DateTime!
+}
+
+type CalendarEvent {
+  id: ID!
+  kind: EventKind!
+  status: EventStatus!
+  title: String!
+  description: String
+  startsAt: DateTime!
+  endsAt: DateTime
+  circle: Circle!
+  createdBy: ID!
+  attendeeIds: [ID!]!
+  resourceRefs: [ResourceShare!]!
+  agentJob: AgentJob
+  canvasSessionId: ID
+  # 7P practice taxonomy labels or other free-form tags, layered on
+  # top of `kind` rather than replacing it.
+  tags: [String!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type ResourceShare {
+  id: ID!
+  resourceType: String!
+  resourceRef: String!
+  sharedWithCircle: Circle!
+  permissions: [String!]!
+  expiresAt: DateTime
+}
+
+type TaskAssignment {
+  id: ID!
+  event: CalendarEvent!
+  assigneeId: ID!
+  status: EventStatus!
+  dueAt: DateTime
+}
+
+type AgentJob {
+  id: ID!
+  event: CalendarEvent
+  agentType: String!
+  status: AgentJobStatus!
+  input: String
+  output: String
+  error: String
+  priority: Int!
+  attempts: Int!
+  maxAttempts: Int!
+  queuedAt: DateTime
+  startedAt: DateTime
+  finishedAt: DateTime
+}
+
+type CanvasSession {
+  id: ID!
+  ownerId: ID!
+  activeModes: [String!]!
+  circle: Circle
+  updatedAt: DateTime!
+}
+
+# The activity-stream backbone: every mode's data entries (a
+# calendar event scheduled, a resource shared, etc.) produce one of
+# these, tied to the concrete entity by objectType + objectId.
+type CanvasActivity {
+  id: ID!
+  actorId: ID!
+  mode: CanvasMode!
+  verb: String!
+  objectType: String!
+  objectId: ID!
+  summary: String
+  payload: String
+  occurredAt: DateTime!
+  circle: Circle!
+}
+
+type Query {
+  calendarEvents(circleId: ID!, from: DateTime, to: DateTime, kind: EventKind): [CalendarEvent!]!
+  calendarEvent(id: ID!): CalendarEvent
+  myCircles: [Circle!]!
+  circle(id: ID!): Circle
+  canvasSession(id: ID!): CanvasSession
+  agentJob(id: ID!): AgentJob
+
+  # The canvas's live cross-mode feed for a circle. `modes` narrows it
+  # to specific surfaces (e.g. just AI, or just calendar); omit for
+  # everything.
+  canvasActivities(circleId: ID!, modes: [CanvasMode!]): [CanvasActivity!]!
+
+  # The activity trail for one concrete entity — e.g. every activity
+  # recorded against a single CalendarEvent.
+  objectActivities(objectType: String!, objectId: ID!): [CanvasActivity!]!
+}
+
+type Mutation {
+  createCalendarEvent(input: CreateCalendarEventInput!): CalendarEvent!
+  updateCalendarEvent(id: ID!, input: UpdateCalendarEventInput!): CalendarEvent!
+  deleteCalendarEvent(id: ID!): Boolean!
+
+  createCircle(name: String!, visibility: CircleVisibility!, federated: Boolean): Circle!
+  inviteToCircle(circleId: ID!, userId: ID!, role: String!): CircleMember!
+  removeFromCircle(circleId: ID!, userId: ID!): Boolean!
+
+  shareResource(input: ShareResourceInput!): ResourceShare!
+  revokeResourceShare(id: ID!): Boolean!
+
+  assignTask(eventId: ID!, assigneeId: ID!, dueAt: DateTime): TaskAssignment!
+  updateTaskStatus(id: ID!, status: EventStatus!): TaskAssignment!
+
+  triggerAgentJob(eventId: ID!, agentType: String!, input: String): AgentJob!
+
+  updateCanvasSession(id: ID!, activeModes: [String!]): CanvasSession!
+
+  # The generic activity-template mutation. Vault/Files/Chat/AI/Studio
+  # can log activity through this directly; Calendar's own mutations
+  # already record activity server-side and don't need to call this
+  # too.
+  recordActivity(input: RecordActivityInput!): CanvasActivity!
+}
+
+type Subscription {
+  calendarUpdated(circleId: ID!): CalendarEvent!
+  agentJobStatusChanged(jobId: ID!): AgentJob!
+  canvasSessionUpdated(sessionId: ID!): CanvasSession!
+
+  # Unified, cross-mode live feed — one subscription per circle
+  # covers whatever mode produced the activity.
+  canvasActivityStreamed(circleId: ID!): CanvasActivity!
+}
+
+input CreateCalendarEventInput {
+  kind: EventKind!
+  title: String!
+  description: String
+  startsAt: DateTime!
+  endsAt: DateTime
+  circleId: ID!
+  attendeeIds: [ID!]
+  canvasSessionId: ID
+  tags: [String!]
+}
+
+input UpdateCalendarEventInput {
+  title: String
+  description: String
+  startsAt: DateTime
+  endsAt: DateTime
+  status: EventStatus
+  attendeeIds: [ID!]
+  tags: [String!]
+}
+
+input ShareResourceInput {
+  resourceType: String!
+  resourceRef: String!
+  circleId: ID!
+  permissions: [String!]!
+  expiresAt: DateTime
+}
+
+input RecordActivityInput {
+  mode: CanvasMode!
+  verb: String!
+  objectType: String!
+  objectId: ID!
+  circleId: ID!
+  canvasSessionId: ID
+  summary: String
+  payload: String
+}

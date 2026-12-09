@@ -1,0 +1,150 @@
+/* Plain CSS, deliberately framework-agnostic (no Tailwind/CSS-in-JS
+   assumed) so this drops into whatever React web setup PRZMA uses.
+   Import this once at the app root. */
+
+.canvas-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.mode-switcher {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--przma-border, #ddd);
+}
+
+.mode-switcher button.active {
+  font-weight: 600;
+}
+
+.canvas-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+.mode-surface {
+  flex: 1;
+  overflow: auto;
+}
+
+.calendar-event {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--przma-border, #eee);
+}
+
+.event-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  cursor: pointer;
+}
+
+.activity-trail {
+  margin: 0.5rem 0 0;
+  padding-left: 1rem;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+.activity-trail .empty {
+  opacity: 0.6;
+  font-style: italic;
+}
+
+.event-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-top: 1px solid var(--przma-border, #ddd);
+}
+
+.event-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.9em;
+}
+
+.form-error {
+  color: var(--przma-error, #b00020);
+  margin: 0;
+}
+
+.activity-feed {
+  width: 260px;
+  border-left: 1px solid var(--przma-border, #ddd);
+  padding: 0.5rem;
+  overflow-y: auto;
+}
+
+.activity-feed h4 {
+  margin: 0 0 0.5rem;
+}
+
+.activity-feed ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.activity-feed li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  font-size: 0.85em;
+}
+
+.mode-tag {
+  align-self: flex-start;
+  font-size: 0.75em;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  opacity: 0.7;
+}
+
+.empty {
+  opacity: 0.6;
+  font-style: italic;
+}
+
+.ai-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.ai-mode .curation-result {
+  padding: 0.5rem;
+  border: 1px solid var(--przma-border, #ddd);
+  border-radius: 4px;
+}
+
+.studio-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.liveview-embed-status {
+  opacity: 0.7;
+  font-style: italic;
+}
+
+.studio-activity-trail ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9em;
+}

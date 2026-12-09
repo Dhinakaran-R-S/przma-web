@@ -1,0 +1,140 @@
+.plans-body {
+  padding: 0 15px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.plans-now {
+  border: 1px solid var(--oli-border);
+  border-radius: 14px;
+  padding: 12px 16px;
+  background: var(--oli-bg);
+}
+.plans-now h2 {
+  font-size: 16px;
+  margin: 0 0 4px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--oli-text);
+}
+.plans-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.plans-card {
+  border: 1px solid var(--oli-border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: var(--oli-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.plans-card.current {
+  border-color: var(--oli-green-active);
+  box-shadow: 0 0 0 2px rgba(141, 187, 116, 0.35);
+}
+.plans-card h3 {
+  margin: 0;
+  font-size: 16px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--oli-text);
+}
+.plans-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--oli-text);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.plans-list .no {
+  opacity: 0.6;
+  list-style: '– ';
+}
+.plans-admin {
+  border: 1px dashed var(--oli-border);
+  border-radius: 14px;
+  padding: 12px 16px;
+}
+.plans-admin h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.plans-admin-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.plans-admin-row input {
+  flex: 1 1 160px;
+}
+
+/* The name and plan next to the menu button, as in most apps. */
+.oli-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--oli-border);
+  background: var(--oli-bg);
+  color: var(--oli-text);
+  cursor: pointer;
+  font-size: 13px;
+}
+.oli-user-chip:hover {
+  border-color: var(--oli-green-active);
+}
+.oli-user-initial {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--oli-green-active);
+  color: var(--oli-on-fill, #fff);
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.oli-user-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.oli-plan-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--oli-active-card);
+  color: var(--oli-green-active);
+  flex-shrink: 0;
+}
+.oli-plan-pill.plan-premium {
+  background: rgba(238, 176, 17, 0.16);
+  color: #9a6f00;
+}
+.oli-plan-pill.plan-business {
+  background: rgba(110, 136, 236, 0.18);
+  color: #3f55b8;
+}
+@media (max-width: 520px) {
+  .oli-user-name {
+    display: none;
+  }
+}
