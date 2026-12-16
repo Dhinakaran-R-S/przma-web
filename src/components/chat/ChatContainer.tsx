@@ -620,7 +620,10 @@ export default function ChatContainer({
           <button className="oli-btn-icon" onClick={() => { setOpen(null); setError(null); void refreshThreads(); }} aria-label="Back to chats" data-testid="chat-back">
             <Icon name="arrow-left" size={18} />
           </button>
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <span className="oli-detail-avatar" aria-hidden="true" style={{ background: avatarColor(titleFor(open.kind === 'dm' ? open.peerDid : null, open.title)) }}>
+            {titleFor(open.kind === 'dm' ? open.peerDid : null, open.title).slice(0, 2).toUpperCase()}
+          </span>
+          <div className="oli-detail-who">
             <h2 className="oli-detail-title" style={{ margin: 0 }}>{titleFor(open.kind === 'dm' ? open.peerDid : null, open.title)}</h2>
             <PresenceText presence={presence} testId="presence" />
           </div>
@@ -740,6 +743,7 @@ export default function ChatContainer({
   const chats = threads.filter((t) => t.kind !== 'system');
   const unreadPeople = chats.filter((t) => t.kind !== 'circle').reduce((n, t) => n + (t.unreadCount ?? 0), 0);
   const unreadCircles = chats.filter((t) => t.kind === 'circle').reduce((n, t) => n + (t.unreadCount ?? 0), 0);
+  const anyUnread = chats.some((t) => (t.unreadCount ?? 0) > 0);
   const listed = chats.filter((t) => !threadLabel || (labelled?.label === threadLabel && labelled.keys.has(t.threadKey ?? ''))).filter(
     (t) => kindFilter === 'all' || (kindFilter === 'people' ? t.kind !== 'circle' : kindFilter === 'circles' ? t.kind === 'circle' : (t.unreadCount ?? 0) > 0)
   );
@@ -798,19 +802,18 @@ export default function ChatContainer({
         ))}
       </div>
 
-      {(contacts.length > 0 || threadLabel) && (
-        <div className="commons-kinds" role="group" aria-label="Chats with people labelled" style={{ padding: '6px 15px 0' }} data-testid="chat-labels">
+      {(contacts.length > 0 || threadLabel || anyUnread) && (
+        <div className="chat-narrow">
+          {(contacts.length > 0 || threadLabel) && (
+        <div className="commons-kinds" role="group" aria-label="Chats with people labelled" data-testid="chat-labels">
           {['', ...new Set(['family', 'friend', ...contacts.flatMap((c) => labelsOf(c))])].map((l) => (
             <button key={l || 'any'} type="button" className={`commons-kind${threadLabel === l ? ' active' : ''}`} aria-pressed={threadLabel === l} onClick={() => setThreadLabel(l)} data-testid={`chat-label-${l || 'any'}`}>
               {l ? labelName(l) : 'Anyone'}
             </button>
           ))}
         </div>
-      )}
-
-      {chats.some((t) => (t.unreadCount ?? 0) > 0) && (
-        <div style={{ padding: '4px 15px 0' }}>
-          <button className="oli-btn oli-btn-sm" onClick={() => void readAll()} data-testid="mark-all-read">Mark all read</button>
+          )}
+          {anyUnread && <button type="button" className="chat-read-all" onClick={() => void readAll()} data-testid="mark-all-read">Mark all read</button>}
         </div>
       )}
 

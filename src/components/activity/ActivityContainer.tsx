@@ -1,5 +1,6 @@
 'use client';
 
+import Icon from '@/components/app-shell/Icon';
 import { useCallback, useEffect, useState } from 'react';
 import { listActivity, type ActivityEntry } from '@/lib/pzdb/activity-log';
 import { vaultNameFor } from '@/lib/pzdb/vault-naming';
@@ -59,9 +60,9 @@ export default function ActivityContainer({ did }: { did: string; token?: string
                   data-source={e.source}
                   style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px', borderBottom: '1px solid var(--oli-border, #eee6d8)' }}
                 >
-                  <span style={{ fontSize: 16 }} aria-hidden="true">{e.icon}</span>
+                  <span className="row-icon"><Icon name={e.icon} size={17} /></span>
                   <span style={{ flex: 1 }}>{e.text}</span>
-                  <span style={{ fontSize: 11, opacity: 0.6 }}>
+                  <span className="oli-hint">
                     {e.at ? new Date(e.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                   </span>
                 </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { OliMark } from './AppHeader';
 import { useEffect, useRef, useState } from 'react';
 import { clearSessionEndNotice, readSessionEndNotice } from '@/lib/backend/session-end';
 import { MIN_PASSWORD, checkNewAccount } from '@/lib/account-rules';
@@ -38,8 +39,8 @@ export default function AuthScreen({
     <div className="auth-wrap">
       <div className="auth-card">
         <div className="auth-logo">
-          <div className="auth-logo-mark">P</div>
-          <span className="auth-logo-name">PRZMA</span>
+          <OliMark size={34} />
+          <span className="auth-logo-name">Oli <small>by PRZMA</small></span>
         </div>
 
         {notice && (

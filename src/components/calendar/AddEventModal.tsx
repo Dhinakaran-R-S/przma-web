@@ -149,6 +149,11 @@ export default function AddEventModal({
   return (
     <Modal title={editing ? (editing.is_recurring ? 'Edit repeating schedule' : 'Edit schedule') : 'New schedule'} onClose={onClose}>
       <form className="cal-form" onSubmit={handleSubmit}>
+        <label className="cal-field">
+          <span>Title</span>
+          <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What is happening?" data-testid="event-title" />
+        </label>
+
         <Choices
           label="Calendar"
           testId="event-calendar"
@@ -157,15 +162,10 @@ export default function AddEventModal({
           onChange={setCalendarId}
         />
 
-        <label className="cal-field">
-          <span>Title</span>
-          <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What is happening?" data-testid="event-title" />
-        </label>
-
         <Choices
           label="Kind of schedule"
           testId="event-type"
-          options={[...scheduleChoices(), ...LEGACY_TYPES.filter((t) => t.value === eventType)]}
+          options={[...scheduleChoices(), ...LEGACY_TYPES.filter((t) => t.value === eventType)].map(({ value, label }) => ({ value, label }))}
           value={eventType}
           onChange={(v) => setEventType(v as CalendarEventType)}
         />
@@ -258,7 +258,7 @@ export default function AddEventModal({
           <input value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Anything others should know" data-testid="event-details" />
         </label>
 
-        {error && <p className="cal-error" role="alert">⚠ {error}</p>}
+        {error && <p className="cal-error" role="alert">{error}</p>}
 
         <div className="cal-form-actions">
           <button type="button" className="cal-btn-secondary" onClick={onClose}>

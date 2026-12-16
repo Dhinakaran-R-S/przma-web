@@ -1,6 +1,7 @@
 'use client';
 
 /** Everything else about one schedule: links, shared notes, Vault files, the guests, and saving it elsewhere. */
+import Icon from '@/components/app-shell/Icon';
 import { useState } from 'react';
 import { updateEvent } from '@/lib/calendar/graphql-calendar-client';
 import { fileLine, isVideoLink, linksIn, mapUrl, splitVideo } from '@/lib/calendar/extras';
@@ -96,11 +97,11 @@ export default function ScheduleExtras({
   return (
     <div className="cal-extras">
       <div className="cal-links">
-        {video && <a className="cal-btn-primary" href={video} target="_blank" rel="noopener noreferrer">🎥 Join video call</a>}
-        {event.location && !/^https?:\/\//i.test(event.location) && <a className="cal-btn-secondary" href={mapUrl(event.location)} target="_blank" rel="noopener noreferrer">📍 Open map</a>}
+        {video && <a className="cal-btn-primary" href={video} target="_blank" rel="noopener noreferrer">Join video call</a>}
+        {event.location && !/^https?:\/\//i.test(event.location) && <a className="cal-btn-secondary" href={mapUrl(event.location)} target="_blank" rel="noopener noreferrer">Open map</a>}
         {links.map((u) => (
           <a key={u} className="cal-btn-secondary" href={u} target="_blank" rel="noopener noreferrer">
-            {isVideoLink(u) ? '🎥 Join video call' : u.includes('/share/') ? '📎 Open file' : '🔗 Open link'}
+            <Icon name={isVideoLink(u) || !u.includes('/share/') ? 'link' : 'paperclip'} size={15} />{isVideoLink(u) ? 'Join video call' : u.includes('/share/') ? 'Open file' : 'Open link'}
           </a>
         ))}
       </div>
@@ -115,7 +116,7 @@ export default function ScheduleExtras({
             {busy === 'notes' ? 'Saving…' : 'Save notes'}
           </button>
           <button type="button" className="cal-btn-secondary" onClick={() => void openFiles()} disabled={!!busy} data-testid="attach-file">
-            {busy === 'files' || busy === 'attach' ? 'Please wait…' : '📎 Attach from Vault'}
+            {busy === 'files' || busy === 'attach' ? 'Please wait…' : 'Attach from Vault'}
           </button>
         </div>
       )}
@@ -138,8 +139,8 @@ export default function ScheduleExtras({
       </div>
 
       <div className="cal-links">
-        <button type="button" className="cal-btn-secondary" onClick={emailInvite} data-testid="email-invite">✉ Invite by email</button>
-        <button type="button" className="cal-btn-secondary" onClick={() => downloadIcs([event], event.title)} data-testid="export-one">⬇ Save as calendar file</button>
+        <button type="button" className="cal-btn-secondary" onClick={emailInvite} data-testid="email-invite">Invite by email</button>
+        <button type="button" className="cal-btn-secondary" onClick={() => downloadIcs([event], event.title)} data-testid="export-one">Save as calendar file</button>
       </div>
 
       {status && <p className={status.ok ? 'cal-notice cal-notice-info' : 'cal-notice cal-notice-error'} role="status">{status.text}</p>}

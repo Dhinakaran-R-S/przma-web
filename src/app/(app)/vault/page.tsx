@@ -13,8 +13,7 @@ export default function VaultRoute() {
     if (new URLSearchParams(window.location.search).get('tab') === 'storage') setTab('storage');
   }, []);
   if (!session) return null;
-  return (
-    <>
+  const tabs = (
       <div className="hub-tabs" role="tablist" aria-label="Files and storage">
         {(['files', 'storage'] as const).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={`hub-tab${tab === t ? ' active' : ''}`} onClick={() => setTab(t)} data-testid={`vault-${t}`}>
@@ -22,7 +21,6 @@ export default function VaultRoute() {
           </button>
         ))}
       </div>
-      {tab === 'files' ? <VaultContainer did={session.did} token={session.token} /> : <StoragePanel token={session.token} />}
-    </>
   );
+  return tab === 'files' ? <VaultContainer did={session.did} token={session.token} tabs={tabs} /> : <StoragePanel token={session.token} tabs={tabs} />;
 }

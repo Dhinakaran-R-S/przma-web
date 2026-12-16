@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import VaultScreen from './VaultScreen';
 import type { FileRecord as UiFileRecord } from './fileUtils';
 import * as filesVault from '@/lib/pzdb/files-vault';
@@ -12,7 +12,6 @@ import { DEFAULT_PARALLELISM } from '@/lib/pzdb/blob-sync';
 import { syncOnce } from '@/lib/pzdb/pzdb-sync-client';
 import { blobTransport, hasRemote } from '@/lib/pzdb/endpoints';
 import { configureBackendAuth } from '@/lib/backend/vault-sync';
-import './vault.css';
 import VaultEncryptionPanel from './VaultEncryptionPanel';
 import ShareFileModal from './ShareFileModal';
 import { serverFileId } from '@/lib/backend/file-sharing';
@@ -63,7 +62,7 @@ function toUiRecord(r: filesVault.FileRecord): UiFileRecord {
   };
 }
 
-export default function VaultContainer({ did, token }: { did: string; token?: string }) {
+export default function VaultContainer({ did, token, tabs }: { did: string; token?: string; tabs?: ReactNode }) {
   const VAULT = vaultNameFor(did);
   const [vaultError, setVaultError] = useState<string | null>(null);
   const [files, setFiles] = useState<UiFileRecord[]>([]);
@@ -326,6 +325,7 @@ export default function VaultContainer({ did, token }: { did: string; token?: st
         isUploading={isUploading}
         uploadProgress={uploadProgress}
         onBrowse={onBrowse}
+        tabs={tabs}
         onDropFiles={uploadFiles}
         // Refresh also retries any pending pushes — the natural moment a user
         // expects "catch up with the server" to happen.

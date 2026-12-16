@@ -81,7 +81,7 @@ export default function ManageCalendarsModal({
 
   return (
     <Modal title="Manage calendars" onClose={onClose}>
-      {error && <p className="cal-notice cal-notice-error" role="alert">⚠ {error}</p>}
+      {error && <p className="cal-notice cal-notice-error" role="alert">{error}</p>}
       {!loaded && <p>Loading…</p>}
       {loaded && calendars.length === 0 && !error && <p>No calendars yet.</p>}
       <div data-testid="calendar-list" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -230,7 +230,7 @@ function Sharing({
 
   return (
     <div data-testid="sharing" style={{ marginTop: 8 }}>
-      {error && <p className="cal-notice cal-notice-error" role="alert">⚠ {error}</p>}
+      {error && <p className="cal-notice cal-notice-error" role="alert">{error}</p>}
       {loaded && shares.length === 0 && <p className="oli-hint">Not shared with anyone.</p>}
       <ul style={{ listStyle: 'none', padding: 0, margin: '4px 0' }}>
         {shares.map((s) => (

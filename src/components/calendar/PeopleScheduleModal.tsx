@@ -156,7 +156,7 @@ export default function PeopleScheduleModal({
           <input value={where} onChange={(e) => setWhere(e.target.value)} placeholder="A place, or a link" />
         </label>
 
-        {error && <p className="cal-error" role="alert" data-testid="ps-error">⚠ {error}</p>}
+        {error && <p className="cal-error" role="alert" data-testid="ps-error">{error}</p>}
         <div className="cal-form-actions">
           <button type="button" className="cal-btn-secondary" onClick={onClose}>Cancel</button>
           <button type="submit" className="cal-btn-primary" disabled={busy} data-testid="ps-go">

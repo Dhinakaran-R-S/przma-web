@@ -58,7 +58,7 @@ export default function InviteMemberModal({
           value={role}
           onChange={(v) => setRole(v as ShareRole)}
         />
-        {error && <p className="cal-error" role="alert">⚠ {error}</p>}
+        {error && <p className="cal-error" role="alert">{error}</p>}
         <div className="cal-form-actions">
           <button type="button" className="cal-btn-secondary" onClick={onClose}>
             Cancel

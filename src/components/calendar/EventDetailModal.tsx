@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { nameFor } from '@/lib/app-shell/names';
-import { typeIcon } from '@/lib/calendar/schedule-types';
+import { typeLabel } from '@/lib/calendar/schedule-types';
 import { isHolidayEventId, type MergedCalendarEvent } from '@/lib/calendar/merged-event';
 import { allDayDate } from '@/lib/calendar/schedule-x-dates';
 import Modal from './Modal';
@@ -15,7 +15,6 @@ import { updateEvent } from '@/lib/calendar/graphql-calendar-client';
 import { calendarLabel, type CalendarInfo } from '@/lib/calendar/calendar-list';
 import { reminderChoices, reminderLabel } from '@/lib/calendar/reminders';
 
-const TYPE_ICON = new Proxy({} as Record<string, string>, { get: (_t, k) => typeIcon(String(k)) });
 
 /** All-day events show the date only; others the date and time, without seconds. */
 function when(iso: string, allDay: boolean | undefined): string {
@@ -109,7 +108,7 @@ export default function EventDetailModal({
   if (event.event_type === 'appointment' && event.resource_id) detailLines.push(`Resource: ${event.resource_id}`);
 
   return (
-    <Modal title={`${TYPE_ICON[event.event_type] ?? ''} ${event.title}`} onClose={onClose}>
+    <Modal title={event.title} onClose={onClose}>
       <div className="cal-detail">
         <span className={`cal-source-badge cal-source-badge-${event.source}`} data-testid="event-calendar-name">
           {calendar ? calendarLabel(calendar) : event.source === 'family' ? 'Family calendar' : 'My calendar'}
@@ -121,6 +120,12 @@ export default function EventDetailModal({
           <dd>{when(event.start_at, event.all_day)}</dd>
           <dt>Ends</dt>
           <dd>{when(event.end_at, event.all_day)}</dd>
+          {typeLabel(event.event_type) && (
+            <>
+              <dt>Kind</dt>
+              <dd>{typeLabel(event.event_type)}</dd>
+            </>
+          )}
           {event.location && (
             <>
               <dt>Where</dt>
@@ -190,12 +195,12 @@ export default function EventDetailModal({
             <button type="button" className="cal-btn-secondary" onClick={() => void saveNote()} disabled={noteState.busy || note === savedNote} data-testid="private-note-save">
               {noteState.busy ? 'Saving…' : 'Save note'}
             </button>
-            {noteState.error && <p className="cal-notice cal-notice-error" role="alert">⚠ {noteState.error}</p>}
+            {noteState.error && <p className="cal-notice cal-notice-error" role="alert">{noteState.error}</p>}
           </div>
         )}
 
-        {skipError && <p className="cal-notice cal-notice-error" role="alert">⚠ {skipError}</p>}
-        {reminderError && <p className="cal-notice cal-notice-error" role="alert">⚠ {reminderError}</p>}
+        {skipError && <p className="cal-notice cal-notice-error" role="alert">{skipError}</p>}
+        {reminderError && <p className="cal-notice cal-notice-error" role="alert">{reminderError}</p>}
 
         <div className="cal-form-actions">
           <button type="button" className="cal-btn-secondary" onClick={onClose}>

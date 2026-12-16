@@ -41,7 +41,7 @@ export default function MessageCard({ message, myDid, actions }: { message: Acti
     const nickname = message.cardNickname || nameFor(did);
     return (
       <div className="msg-card" data-testid="contact-card">
-        <span className="msg-card-kind">👤 Contact</span>
+        <span className="msg-card-kind">Contact</span>
         <strong>{message.cardName || nickname}</strong>
         <span className="oli-hint">@{nickname}</span>
         {actions && did !== myDid && (
@@ -63,7 +63,7 @@ export default function MessageCard({ message, myDid, actions }: { message: Acti
   const members = message.inviteMemberCount ?? 0;
   return (
     <div className="msg-card" data-testid="invite-card">
-      <span className="msg-card-kind">👥 Circle invite</span>
+      <span className="msg-card-kind">Circle invite</span>
       <strong>{message.inviteCircleName || 'A circle'}</strong>
       {members > 0 && <span className="oli-hint">{members} {members === 1 ? 'member' : 'members'}</span>}
       {actions && !mine && (

@@ -126,7 +126,7 @@ export function fromGqlHoliday(e: GqlCalendarEvent): MergedCalendarEvent {
   return {
     id: `holiday:${e.eventId}`,
     source: 'family',
-    title: `🎉 ${e.title}`,
+    title: e.title,
     start_at: e.occurrenceStart ?? e.startsAt,
     end_at: e.occurrenceEnd ?? e.endsAt ?? e.occurrenceStart ?? e.startsAt,
     all_day: true,

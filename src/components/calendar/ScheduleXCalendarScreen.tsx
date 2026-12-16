@@ -38,7 +38,9 @@ import EventDetailModal from './EventDetailModal';
 import InviteMemberModal, { type ShareRole } from './InviteMemberModal';
 import NewCalendarModal from './NewCalendarModal';
 import ManageCalendarsModal from './ManageCalendarsModal';
-import CalendarTools from './CalendarTools';
+import CalendarTools, { QuickAddBox } from './CalendarTools';
+import MiniMonth from './MiniMonth';
+import Icon from '@/components/app-shell/Icon';
 import type { QuickAdd } from '@/lib/calendar/quick-add';
 import type { TrashEntry } from '@/lib/calendar/local-history';
 import './calendar.css';
@@ -63,6 +65,14 @@ const VIEWS = [
   { name: 'month-agenda', label: 'Agenda' },
   { name: 'list', label: 'List' },
 ];
+
+/** The local day a schedule starts on. */
+const isoDay = (e: MergedCalendarEvent) => {
+  const iso = e.occurrence_date ?? e.start_at;
+  if (e.all_day) return iso.slice(0, 10);
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 /** Calendars the person switched off, remembered in this browser only. */
 const HIDDEN_KEY = 'przma.calendar.hidden';
@@ -166,6 +176,10 @@ export default function ScheduleXCalendarScreen({
   const [controls] = useState(() => createCalendarControlsPlugin());
   const [view, setView] = useState(() => (typeof window !== 'undefined' && window.innerWidth >= 900 ? 'week' : 'day'));
 
+  /** The day the grid is on (yyyy-mm-dd), kept in step with the small month beside it. */
+  const [shownDay, setShownDay] = useState(() => Temporal.Now.plainDateISO().toString());
+  const busyDays = useMemo(() => new Set(events.filter((e) => !isHolidayEventId(e.id) && !hidden.has(e.calendar_id ?? '')).map((e) => isoDay(e))), [events, hidden]);
+
   const calendarApp = useCalendarApp(
     {
       // Opens on Day at every width (the phone app's layout); Week, Month,
@@ -202,6 +216,8 @@ export default function ScheduleXCalendarScreen({
         onRangeUpdate() {
           const now = controls.getView?.();
           if (now) setView(now);
+          const day = controls.getDate?.();
+          if (day) setShownDay(String(day).slice(0, 10));
         },
         onEventClick(event) {
           setSelectedEventId(String(event.id));
@@ -272,7 +288,7 @@ export default function ScheduleXCalendarScreen({
         }
         return {
           id: gridIdOf(ev),
-          title: ev.done ? `✅ ${ev.title}` : ev.title,
+          title: ev.done ? `✓ ${ev.title}` : ev.title,
           start,
           end,
           calendarId: isHoliday ? 'holiday' : (slotOf.get(ev.calendar_id ?? '') ?? 'cal0'),
@@ -298,7 +314,9 @@ export default function ScheduleXCalendarScreen({
     <div className={`cal-page${isDark ? ' cal-dark' : ''}`}>
       <div className="cal-top">
         <h1>Calendar</h1>
-        <div className="cal-top-right">
+        {tools && invites && writable.length > 0 && (
+          <QuickAddBox onDraft={(draft) => setAddModal({ date: draft.start, allDay: draft.allDay, draft })} />
+        )}
         <div className="cal-views" role="group" aria-label="View">
           {VIEWS.map((v) => (
             <button
@@ -316,67 +334,10 @@ export default function ScheduleXCalendarScreen({
             </button>
           ))}
         </div>
-          <button className="cal-add-btn" onClick={() => setAddModal({ date: new Date(), allDay: false })} disabled={writable.length === 0}>
-            + Add schedule
-          </button>
-        </div>
+        <button className="cal-add-btn" onClick={() => setAddModal({ date: new Date(), allDay: false })} disabled={writable.length === 0}>
+          Add schedule
+        </button>
       </div>
-
-      <div className="cal-toolbar">
-        <div className="cal-calendars" data-testid="calendar-strip">
-          {calendars.map((c) => {
-            const off = hidden.has(c.calendarId);
-            return (
-              <span key={c.calendarId} className={`cal-chip cal-cal-chip${off ? ' is-off' : ''}`} data-testid="calendar-chip">
-                <button
-                  type="button"
-                  className="cal-cal-toggle"
-                  aria-pressed={!off}
-                  title={off ? 'Show this calendar' : 'Hide this calendar'}
-                  onClick={() => toggleCalendar(c.calendarId)}
-                  data-testid="calendar-toggle"
-                >
-                  <span className="cal-legend-dot" style={{ background: off ? 'transparent' : slotMain(c.slot), border: `2px solid ${slotMain(c.slot)}` }} />
-                  {calendarLabel(c)}
-                </button>
-                {c.owned && (
-                  <button type="button" className="cal-cal-share" onClick={() => setShareFor(c)} data-testid="calendar-share">
-                    Share
-                  </button>
-                )}
-                {!c.owned && <span className="cal-cal-role">{c.role === 'editor' ? 'can edit' : 'view only'}</span>}
-              </span>
-            );
-          })}
-          <button className="cal-btn-secondary" onClick={() => setNewOpen(true)} data-testid="calendar-new">
-            + Calendar
-          </button>
-        </div>
-
-        {invites && (
-          <button className="cal-btn-secondary" onClick={() => setManageOpen(true)} data-testid="manage-calendars">
-            Manage calendars
-          </button>
-        )}
-
-        {onScheduleWith && invites && writable.length > 0 && (
-          <button className="cal-btn-secondary" onClick={() => setPeopleOpen(true)} data-testid="schedule-with-people">
-            Schedule with people
-          </button>
-        )}
-      </div>
-
-      {tools && invites && (
-        <CalendarTools
-          did={invites.did}
-          token={invites.token}
-          events={events}
-          calendars={calendars}
-          onDraft={(draft) => setAddModal({ date: draft.start, allDay: draft.allDay, draft })}
-          onOpen={(e) => { setPeek(e); setSelectedEventId(gridIdOf(e)); }}
-          {...tools}
-        />
-      )}
 
       {undo && (
         <p className="cal-notice cal-notice-info cal-undo" role="status">
@@ -384,11 +345,85 @@ export default function ScheduleXCalendarScreen({
           <button type="button" className="cal-btn-secondary" onClick={undo.run} data-testid="undo">Undo</button>
         </p>
       )}
-      {liveNote && <p className="cal-notice cal-notice-info">🔔 {liveNote}</p>}
-      {conflictError && <p className="cal-notice cal-notice-error">⚠ {conflictError}</p>}
+      {liveNote && <p className="cal-notice cal-notice-info">{liveNote}</p>}
+      {conflictError && <p className="cal-notice cal-notice-error">{conflictError}</p>}
 
-      <div className="cal-grid-wrap" style={{ height: 'clamp(480px, calc(100vh - 220px), 720px)' }}>
-        <ScheduleXCalendar calendarApp={calendarApp} />
+      <div className="cal-body">
+        <aside className="cal-side" aria-label="Calendars and tools">
+          <MiniMonth
+            selected={shownDay}
+            firstDay={localeFirstDay(locale)}
+            locale={locale}
+            busyDays={busyDays}
+            onPick={(day) => {
+              controls.setDate(Temporal.PlainDate.from(day));
+              setShownDay(day);
+            }}
+          />
+
+          <div className="cal-side-group">
+            <div className="cal-side-head">
+              <h2>Calendars</h2>
+              <button type="button" className="oli-btn-icon" onClick={() => setNewOpen(true)} aria-label="New calendar" title="New calendar" data-testid="calendar-new">
+                <Icon name="plus" size={16} />
+              </button>
+            </div>
+            <div className="cal-calendars" data-testid="calendar-strip">
+              {calendars.map((c) => {
+                const off = hidden.has(c.calendarId);
+                return (
+                  <span key={c.calendarId} className={`cal-chip cal-cal-chip${off ? ' is-off' : ''}`} data-testid="calendar-chip">
+                    <button
+                      type="button"
+                      className="cal-cal-toggle"
+                      aria-pressed={!off}
+                      title={off ? 'Show this calendar' : 'Hide this calendar'}
+                      onClick={() => toggleCalendar(c.calendarId)}
+                      data-testid="calendar-toggle"
+                    >
+                      <span className="cal-legend-dot" style={{ background: off ? 'transparent' : slotMain(c.slot), border: `2px solid ${slotMain(c.slot)}` }} />
+                      {calendarLabel(c)}
+                    </button>
+                    {c.owned && (
+                      <button type="button" className="cal-cal-share" onClick={() => setShareFor(c)} data-testid="calendar-share">
+                        Share
+                      </button>
+                    )}
+                    {!c.owned && <span className="cal-cal-role">{c.role === 'editor' ? 'can edit' : 'view only'}</span>}
+                  </span>
+                );
+              })}
+            </div>
+            {invites && (
+              <button type="button" className="cal-tool" onClick={() => setManageOpen(true)} data-testid="manage-calendars">
+                <Icon name="gear" size={16} strokeWidth={1.8} /> Manage calendars
+              </button>
+            )}
+          </div>
+
+          <div className="cal-side-group">
+            {onScheduleWith && invites && writable.length > 0 && (
+              <button type="button" className="cal-tool" onClick={() => setPeopleOpen(true)} data-testid="schedule-with-people">
+                <Icon name="users" size={16} strokeWidth={1.8} /> Schedule with people
+              </button>
+            )}
+            {tools && invites && (
+              <CalendarTools
+                did={invites.did}
+                token={invites.token}
+                events={events}
+                calendars={calendars}
+                onDraft={(draft) => setAddModal({ date: draft.start, allDay: draft.allDay, draft })}
+                onOpen={(e) => { setPeek(e); setSelectedEventId(gridIdOf(e)); }}
+                {...tools}
+              />
+            )}
+          </div>
+        </aside>
+
+        <div className="cal-grid-wrap">
+          <ScheduleXCalendar calendarApp={calendarApp} />
+        </div>
       </div>
 
       <button

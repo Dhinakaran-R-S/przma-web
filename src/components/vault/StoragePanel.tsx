@@ -1,7 +1,7 @@
 'use client';
 
 /** The Storage tab: plan, space used and left, and how many files (backend: `myStorage`). */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { planName } from '@/lib/app-shell/AccessContext';
 import { callOperation } from '@/lib/backend/gql';
@@ -17,7 +17,7 @@ export function sizeText(bytes: number | null | undefined): string {
   return '';
 }
 
-export default function StoragePanel({ token }: { token: string }) {
+export default function StoragePanel({ token, tabs }: { token: string; tabs?: ReactNode }) {
   const [summary, setSummary] = useState<StorageSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
@@ -41,9 +41,10 @@ export default function StoragePanel({ token }: { token: string }) {
   return (
     <div className="oli-content-inner" data-testid="storage">
       <div className="oli-screen-head">
-        <h1>Storage</h1>
+        <h1>Vault</h1>
         <p>The space your plan gives you and what is using it</p>
       </div>
+      {tabs}
       <div style={{ padding: '12px 15px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {busy && !summary && <p className="oli-hint">Loading…</p>}
         {error && (

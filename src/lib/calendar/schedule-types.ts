@@ -2,31 +2,32 @@
 export interface ScheduleType {
   value: string;
   label: string;
-  icon: string;
 }
 
 export const SCHEDULE_TYPES: ScheduleType[] = [
-  { value: 'standard', label: 'General', icon: '📅' },
-  { value: 'meeting', label: 'Meeting', icon: '👥' },
-  { value: 'appointment', label: 'Appointment', icon: '🏥' },
-  { value: 'birthday', label: 'Birthday', icon: '🎂' },
-  { value: 'anniversary', label: 'Anniversary', icon: '💍' },
-  { value: 'travel', label: 'Travel', icon: '✈️' },
-  { value: 'task', label: 'Task', icon: '✅' },
-  { value: 'personal', label: 'Personal', icon: '🙂' },
-  { value: 'class', label: 'Class', icon: '🎓' },
-  { value: 'exam', label: 'Exam', icon: '📝' },
-  { value: 'reminder', label: 'Reminder', icon: '⏰' },
-  { value: 'holiday', label: 'Holiday', icon: '🌴' },
+  { value: 'standard', label: 'General' },
+  { value: 'meeting', label: 'Meeting' },
+  { value: 'appointment', label: 'Appointment' },
+  { value: 'birthday', label: 'Birthday' },
+  { value: 'anniversary', label: 'Anniversary' },
+  { value: 'travel', label: 'Travel' },
+  { value: 'task', label: 'Task' },
+  { value: 'personal', label: 'Personal' },
+  { value: 'class', label: 'Class' },
+  { value: 'exam', label: 'Exam' },
+  { value: 'reminder', label: 'Reminder' },
+  { value: 'holiday', label: 'Holiday' },
 ];
 
 /** Older schedules may use these; they still show, they are just not offered for new ones. */
 export const LEGACY_TYPES: ScheduleType[] = [
-  { value: 'scientific', label: 'Scientific', icon: '🔬' },
-  { value: 'astrological', label: 'Astrological', icon: '✨' },
+  { value: 'scientific', label: 'Scientific' },
+  { value: 'astrological', label: 'Astrological' },
 ];
 
-export const typeIcon = (value: string | null | undefined): string => [...SCHEDULE_TYPES, ...LEGACY_TYPES].find((t) => t.value === value)?.icon ?? '📅';
+/** The kind in words, or '' for an ordinary schedule. */
+export const typeLabel = (value: string | null | undefined): string =>
+  !value || value === 'standard' || value === 'other' ? '' : [...SCHEDULE_TYPES, ...LEGACY_TYPES].find((t) => t.value === value)?.label ?? value.charAt(0).toUpperCase() + value.slice(1);
 export const isKnownType = (value: string | null | undefined): boolean => [...SCHEDULE_TYPES, ...LEGACY_TYPES].some((t) => t.value === value && t.value !== 'standard');
 
 let served: string[] = [];
@@ -40,7 +41,7 @@ export function scheduleChoices(): ScheduleType[] {
   if (served.length === 0) return SCHEDULE_TYPES;
   const rest = served
     .filter((v) => v !== 'other' && v !== 'standard')
-    .map((v) => SCHEDULE_TYPES.find((t) => t.value === v) ?? { value: v, label: v.charAt(0).toUpperCase() + v.slice(1), icon: '📅' });
+    .map((v) => SCHEDULE_TYPES.find((t) => t.value === v) ?? { value: v, label: v.charAt(0).toUpperCase() + v.slice(1) });
   return [SCHEDULE_TYPES[0], ...rest];
 }
 

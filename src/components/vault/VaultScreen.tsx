@@ -1,11 +1,12 @@
 'use client';
 
 import { VAULT_NAME } from '@/lib/labels';
-import { useRef, useState, DragEvent } from 'react';
+import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { FileRecord, formatBytes, formatDate } from './fileUtils';
 import FileTile from '@/components/files/FileTile';
 import { getFileBytes } from '@/lib/pzdb/files-vault';
 import FileCardMenu from './FileCardMenu';
+import Icon from '@/components/app-shell/Icon';
 
 /**
  * Copied unchanged from przma-files-desktop/ui/mobile/VaultScreen.tsx —
@@ -25,6 +26,7 @@ export default function VaultScreen({
   isUploading,
   uploadProgress,
   onBrowse,
+  tabs,
   onDropFiles,
   onRefresh,
   onDeleteAll,
@@ -39,6 +41,8 @@ export default function VaultScreen({
   isUploading: boolean;
   uploadProgress: { current: number; total: number; fileName: string };
   onBrowse: () => void;
+  /** Files and Storage, shown under the heading. */
+  tabs?: ReactNode;
   onDropFiles: (files: File[]) => void;
   onRefresh: () => void;
   onDeleteAll: () => void;
@@ -82,10 +86,11 @@ export default function VaultScreen({
         <h1>{VAULT_NAME}</h1>
         <p>Your private files. Only you can see them, unless you choose to share one.</p>
       </div>
+      {tabs}
 
       <div
         className="file-layout"
-        style={{ padding: '12px 9px 0' }}
+       
         onDragEnter={(e) => { e.preventDefault(); dragCounter.current++; setDragOver(true); }}
         onDragOver={(e) => e.preventDefault()}
         onDragLeave={(e) => { e.preventDefault(); dragCounter.current--; if (dragCounter.current === 0) setDragOver(false); }}
@@ -95,7 +100,7 @@ export default function VaultScreen({
           className={`dropzone-bar${dragOver ? ' drag-over' : ''}${isUploading ? ' uploading' : ''}`}
           onClick={onBrowse}
         >
-          <span className="dz-icon">{isUploading ? '⏳' : dragOver ? '📥' : '☁️'}</span>
+          <span className="dz-icon"><Icon name="upload" size={20} strokeWidth={1.8} /></span>
           <div className="dz-text">
             {isUploading
               ? <><strong>{uploadProgress.fileName}</strong><span className="dz-hint"> — uploading {uploadProgress.current}/{uploadProgress.total}</span></>
@@ -124,14 +129,14 @@ export default function VaultScreen({
                   onClick={() => onShareMany(selectedFiles)}
                   disabled={selected.size === 0}
                 >
-                  📤 Share
+                  <Icon name="share" size={15} /> Share
                 </button>
                 <button
                   className="ghost-btn danger"
                   onClick={() => { onDeleteMany(selectedFiles); exitSelectMode(); }}
                   disabled={selected.size === 0}
                 >
-                  🗑️ Delete
+                  <Icon name="trash" size={15} /> Delete
                 </button>
               </div>
             </div>
@@ -144,20 +149,20 @@ export default function VaultScreen({
                   onClick={() => setSelectMode(true)}
                   disabled={files.length === 0}
                 >
-                  ☑ Select
+                  Select
                 </button>
-                <button className="ghost-btn" onClick={onRefresh}>🔄 Refresh</button>
-                <button className="ghost-btn danger" onClick={onDeleteAll} disabled={files.length === 0}>🗑️ Delete all</button>
+                <button className="ghost-btn" onClick={onRefresh}>Refresh</button>
+                <button className="ghost-btn danger" onClick={onDeleteAll} disabled={files.length === 0}>Delete all</button>
               </div>
             </div>
           )}
 
           {files.length === 0 ? (
             <div className="empty">
-              <span className="empty-icon">📂</span>
+              <span className="empty-icon"><Icon name="folder" size={30} strokeWidth={1.5} /></span>
               <p>Your {VAULT_NAME.toLowerCase()} is empty</p>
               <span>Add a photo, a document, anything. It stays private until you share it.</span>
-              <button type="button" className="ghost-btn" style={{ marginTop: 12 }} onClick={onBrowse} data-testid="vault-add-first">Add your first file</button>
+              <button type="button" className="ghost-btn" onClick={onBrowse} data-testid="vault-add-first">Add your first file</button>
             </div>
           ) : (
             <div className="file-grid">
@@ -183,16 +188,16 @@ export default function VaultScreen({
                     </span>
                     {sharedTo && sharedTo.length > 0 && (
                       <span className="shared-badge" title={`Shared to ${sharedTo.join(', ')}`}>
-                        📤 Shared → {sharedTo.join(', ')}
+                        Shared with {sharedTo.join(', ')}
                       </span>
                     )}
                   </div>
                   {!selectMode && (
                     <FileCardMenu
                       actions={[
-                        { label: 'View', icon: '👁', onClick: () => onView(f) },
-                        { label: 'Share', icon: '📤', onClick: () => onShare(f) },
-                        { label: 'Delete', icon: '🗑️', onClick: () => onDelete(f.id, f.name), danger: true },
+                        { label: 'View', icon: 'eye', onClick: () => onView(f) },
+                        { label: 'Share', icon: 'share', onClick: () => onShare(f) },
+                        { label: 'Delete', icon: 'trash', onClick: () => onDelete(f.id, f.name), danger: true },
                       ]}
                     />
                   )}

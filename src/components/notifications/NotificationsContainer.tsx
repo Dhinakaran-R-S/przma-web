@@ -12,6 +12,7 @@ import {
   type NotificationSettingsInput,
 } from '@/lib/backend/notifications';
 import { useBackendSubscription } from '@/lib/backend/useBackendSubscription';
+import Icon, { type IconName } from '@/components/app-shell/Icon';
 import '@/components/commons/commons.css'; // the filter chips
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -19,10 +20,10 @@ const message = (err: unknown) => (err instanceof Error ? err.message : String(e
 const SEEN_AFTER_MS = 1500;
 
 /** The kinds the backend files notifications under, as the person sees them, and where each one leads. */
-const KINDS: { id: string; label: string; icon: string; href: string }[] = [
-  { id: 'calendar', label: 'Calendar', icon: '📅', href: '/calendar' },
-  { id: 'circle', label: 'Circles', icon: '👥', href: '/circles' },
-  { id: 'follow', label: 'People', icon: '👤', href: '/chat?view=contacts&tab=requests' },
+const KINDS: { id: string; label: string; icon: IconName; href: string }[] = [
+  { id: 'calendar', label: 'Calendar', icon: 'calendar', href: '/calendar' },
+  { id: 'circle', label: 'Circles', icon: 'users', href: '/circles' },
+  { id: 'follow', label: 'People', icon: 'user', href: '/chat?view=contacts&tab=requests' },
 ];
 const kindOf = (category: string | null | undefined) => KINDS.find((k) => k.id === category);
 
@@ -218,7 +219,7 @@ export default function NotificationsContainer({ token, onOpen }: { token: strin
               : {})}
           >
             {n.read === false && <span className="oli-online-dot" aria-label="unread" data-testid="unread-dot" />}
-            <span aria-hidden="true">{kindOf(n.category)?.icon ?? '🔔'}</span>
+            <span className="row-icon" aria-hidden="true"><Icon name={kindOf(n.category)?.icon ?? 'bell'} size={17} strokeWidth={1.8} /></span>
             <span className="oli-member-info">
               <span className="oli-member-name">{n.text || n.content || n.activityType}</span>
               <span className="oli-hint">

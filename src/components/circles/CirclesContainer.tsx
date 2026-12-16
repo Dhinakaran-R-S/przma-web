@@ -436,8 +436,8 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
           <button className="oli-btn-icon" onClick={() => { setSelected(null); setError(null); void loadLists(); }} aria-label="Back to circles" data-testid="circle-back">
             <Icon name="arrow-left" size={18} />
           </button>
-          <span className="oli-detail-avatar">{initials(selected.name)}</span>
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <span className="oli-detail-avatar" style={{ background: avatarColor(selected.name) }}>{initials(selected.name)}</span>
+          <div className="oli-detail-who">
             <h2 className="oli-detail-title" style={{ margin: 0 }}>{selected.name}</h2>
             <div className="oli-detail-sub">
               {selected.myRole && <span className="oli-role-pill">{selected.myRole}</span>} {selected.memberCount ?? 0} members · {selected.visibility}

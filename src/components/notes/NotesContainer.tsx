@@ -1,5 +1,6 @@
 'use client';
 
+import Icon from '@/components/app-shell/Icon';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readDocuments, writeDocument, deleteDocument } from '@/lib/pzdb/pzdb-resolver';
 import { logActivitySafely } from '@/lib/pzdb/activity-log';
@@ -144,10 +145,10 @@ export default function NotesContainer({ did }: { did: string }) {
         <p>Write things down and find them again.</p>
       </div>
 
-      <div className="notes-split" style={{ display: 'flex', gap: 16, padding: '12px 9px 0', height: 'calc(100% - 60px)' }}>
-        <div className="notes-list" style={{ width: 240, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <button className="ghost-btn" onClick={createNote} data-testid="new-note-button">
-            + New note
+      <div className="notes-split">
+        <div className="notes-list">
+          <button className="oli-btn oli-btn-primary" onClick={createNote} data-testid="new-note-button">
+            <Icon name="plus" size={15} /> New note
           </button>
 
           {notes.length === 0 ? (
@@ -162,16 +163,7 @@ export default function NotesContainer({ did }: { did: string }) {
                   key={n.id}
                   data-testid={`note-row-${n.id}`}
                   onClick={() => setSelectedId(n.id)}
-                  style={{
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    cursor: 'pointer',
-                    background: selectedId === n.id ? 'rgba(212,175,55,0.15)' : 'transparent',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
+                  className={`notes-row${selectedId === n.id ? ' is-open' : ''}`}
                 >
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {n.title || 'Untitled note'}
@@ -183,9 +175,9 @@ export default function NotesContainer({ did }: { did: string }) {
                     }}
                     aria-label={`Delete ${n.title}`}
                     data-testid={`delete-note-${n.id}`}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', opacity: 0.6 }}
+                    className="notes-delete"
                   >
-                    🗑️
+                    <Icon name="trash" size={15} strokeWidth={1.8} />
                   </button>
                 </div>
               ))}
@@ -193,7 +185,7 @@ export default function NotesContainer({ did }: { did: string }) {
           )}
         </div>
 
-        <div className={`notes-pane${selectedId ? '' : ' is-empty'}`} style={{ flex: 1, minWidth: 0 }}>
+        <div className={`notes-pane${selectedId ? '' : ' is-empty'}`}>
           {selectedId ? (
             <div key={selectedId} style={{ display: 'flex', flexDirection: 'column', gap: 8, height: '100%' }}>
               <input
@@ -202,19 +194,12 @@ export default function NotesContainer({ did }: { did: string }) {
                 data-testid="note-title-input"
                 data-note-id={selectedId}
                 placeholder="Note title"
-                style={{
-                  fontSize: 20,
-                  fontWeight: 600,
-                  border: 'none',
-                  borderBottom: '1px solid var(--border, #ddd)',
-                  padding: '4px 2px',
-                  background: 'transparent',
-                }}
+                className="notes-title"
               />
               <PzdbCollabEditor pzdbAddress={NOTES_BODY_ADDRESS} docId={selectedId} />
             </div>
           ) : (
-            <div className="empty" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div className="empty">
               <p>Pick a note on the left to read or edit it, or start a new one.</p>
             </div>
           )}

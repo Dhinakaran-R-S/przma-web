@@ -4,6 +4,7 @@
 import { startingCalendar } from '@/lib/calendar/default-calendar';
 import { useMemo, useState } from 'react';
 import Modal from './Modal';
+import Icon from '@/components/app-shell/Icon';
 import Choices from '@/components/app-shell/Choices';
 import { slotMain } from '@/lib/calendar/calendar-palette';
 import { parseQuickAdd, type QuickAdd } from '@/lib/calendar/quick-add';
@@ -19,6 +20,25 @@ type Tool = 'search' | 'find' | 'tasks' | 'history' | null;
 
 const stamp = (iso: string, allDay?: boolean) =>
   new Date(iso).toLocaleString(undefined, allDay ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short' });
+
+/** "Lunch with raj tomorrow 1pm": opens the new-schedule form filled in. */
+export function QuickAddBox({ onDraft }: { onDraft: (draft: QuickAdd) => void }) {
+  const [text, setText] = useState('');
+  const add = (e: React.FormEvent) => {
+    e.preventDefault();
+    const draft = parseQuickAdd(text);
+    if (!draft) return;
+    setText('');
+    onDraft(draft);
+  };
+  return (
+    <form className="cal-quick" onSubmit={add}>
+      <Icon name="plus" size={16} />
+      <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Lunch with Raj tomorrow 1pm" aria-label="Add by typing" data-testid="quick-add" />
+      {text.trim() && <button type="submit" className="cal-btn-primary">Add</button>}
+    </form>
+  );
+}
 
 export default function CalendarTools({
   did,
@@ -42,34 +62,17 @@ export default function CalendarTools({
   onSetDone: (event: MergedCalendarEvent, done: boolean) => Promise<void>;
   onRestore: (entry: TrashEntry) => Promise<void>;
 }) {
-  const [text, setText] = useState('');
   const [tool, setTool] = useState<Tool>(null);
   const writable = calendars.filter((c) => c.canAdd);
 
-  const add = (e: React.FormEvent) => {
-    e.preventDefault();
-    const draft = parseQuickAdd(text);
-    if (!draft) return;
-    setText('');
-    onDraft(draft);
-  };
-
   return (
     <div className="cal-tools">
-      {writable.length > 0 && (
-        <form className="cal-quick" onSubmit={add}>
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder='Type it: "Lunch with raj tomorrow 1pm"' aria-label="Add by typing" data-testid="quick-add" />
-          <button type="submit" className="cal-btn-secondary" disabled={!text.trim()}>
-            Add
-          </button>
-        </form>
-      )}
       <div className="cal-tool-buttons">
-        <button type="button" className="cal-tool" onClick={() => setTool('search')} data-testid="tool-search">🔍 Search</button>
-        <button type="button" className="cal-tool" onClick={() => setTool('find')} data-testid="tool-find">🕒 Find a time</button>
-        <button type="button" className="cal-tool" onClick={() => setTool('tasks')} data-testid="tool-tasks">✅ Tasks</button>
-        <button type="button" className="cal-tool" onClick={() => downloadIcs(events.filter((e) => !isHolidayEventId(e.id)), 'PRZMA calendar')} data-testid="tool-export">⬇ Export</button>
-        <button type="button" className="cal-tool" onClick={() => setTool('history')} data-testid="tool-history">🗑 Trash &amp; history</button>
+        <button type="button" className="cal-tool" onClick={() => setTool('search')} data-testid="tool-search"><Icon name="search" size={16} strokeWidth={1.8} /> Search schedules</button>
+        <button type="button" className="cal-tool" onClick={() => setTool('find')} data-testid="tool-find"><Icon name="clock" size={16} strokeWidth={1.8} /> Find a time</button>
+        <button type="button" className="cal-tool" onClick={() => setTool('tasks')} data-testid="tool-tasks"><Icon name="check-square" size={16} strokeWidth={1.8} /> Tasks</button>
+        <button type="button" className="cal-tool" onClick={() => downloadIcs(events.filter((e) => !isHolidayEventId(e.id)), 'PRZMA calendar')} data-testid="tool-export"><Icon name="download" size={16} strokeWidth={1.8} /> Export</button>
+        <button type="button" className="cal-tool" onClick={() => setTool('history')} data-testid="tool-history"><Icon name="history" size={16} strokeWidth={1.8} /> Trash and history</button>
       </div>
 
       {tool === 'search' && <SearchModal token={token} events={events} calendars={calendars} onOpen={(e) => { setTool(null); onOpen(e); }} onClose={() => setTool(null)} />}
@@ -270,7 +273,7 @@ function TasksModal({ events, calendars, onAddTask, onSetDone, onClose }: { even
           <Choices label="Calendar" testId="task-calendar" options={calendars.map((c) => ({ value: c.calendarId, label: calendarLabel(c), dot: slotMain(c.slot) }))} value={calendarId} onChange={setCalendarId} />
         )}
         <button type="submit" className="cal-btn-primary" disabled={!title.trim() || !calendarId}>Add task</button>
-        {error && <p className="cal-error" role="alert">⚠ {error}</p>}
+        {error && <p className="cal-error" role="alert">{error}</p>}
         <ul className="cal-rows" data-testid="task-list">
           {tasks.map((t) => (
             <li key={gridIdOf(t)}>
@@ -323,7 +326,7 @@ function HistoryModal({ did, calendars, onRestore, onClose }: { did: string; cal
           ))}
         </ul>
         {trash.length === 0 && <p className="oli-hint">The trash is empty.</p>}
-        {error && <p className="cal-error" role="alert">⚠ {error}</p>}
+        {error && <p className="cal-error" role="alert">{error}</p>}
         <h4>What you did on this device</h4>
         <ul className="cal-rows">
           {history.map((h, i) => (

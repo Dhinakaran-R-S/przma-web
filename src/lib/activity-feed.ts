@@ -7,6 +7,7 @@
  * The backend keeps no history of your own actions, so the two are different in
  * kind and every line says which it is.
  */
+import type { IconName } from '@/components/app-shell/Icon';
 import type { ActivityEntry } from './pzdb/activity-log';
 import type { Activity } from './backend/operations.generated';
 
@@ -18,21 +19,21 @@ export interface FeedItem {
   /** Milliseconds since the epoch. */
   at: number;
   text: string;
-  icon: string;
+  icon: IconName;
 }
 
-const VERB_ICON: Record<ActivityEntry['type'], string> = {
-  Share: '🔗',
-  Create: '✨',
-  Update: '✏️',
-  Delete: '🗑️',
-  Upload: '☁️',
-  Send: '📨',
-  Join: '➕',
-  Leave: '🚪',
+const VERB_ICON: Record<ActivityEntry['type'], IconName> = {
+  Share: 'share',
+  Create: 'plus',
+  Update: 'refresh',
+  Delete: 'trash',
+  Upload: 'upload',
+  Send: 'send',
+  Join: 'users',
+  Leave: 'logout',
 };
 
-const CATEGORY_ICON: Record<string, string> = { follow: '👤', circle: '👥', message: '💬', circle_message: '💬', file: '📎', calendar: '📅' };
+const CATEGORY_ICON: Record<string, IconName> = { follow: 'user', circle: 'users', message: 'comments', circle_message: 'comments', file: 'paperclip', calendar: 'calendar' };
 
 export function fromDevice(entries: ActivityEntry[]): FeedItem[] {
   return entries.map((e) => ({
@@ -40,7 +41,7 @@ export function fromDevice(entries: ActivityEntry[]): FeedItem[] {
     source: 'device',
     at: e.createdAt ? Date.parse(e.createdAt) || 0 : 0,
     text: e.summary || `${e.type} ${e.objectType}`.trim(),
-    icon: VERB_ICON[e.type] ?? '•',
+    icon: VERB_ICON[e.type] ?? 'clock',
   }));
 }
 
@@ -52,7 +53,7 @@ export function fromAccount(rows: Activity[]): FeedItem[] {
       source: 'account',
       at: n.sentAt ? Math.floor(n.sentAt / 1000) : 0, // the backend counts microseconds
       text: n.text || n.content || n.activityType || 'Notification',
-      icon: CATEGORY_ICON[n.category ?? ''] ?? '🔔',
+      icon: CATEGORY_ICON[n.category ?? ''] ?? 'bell',
     }));
 }
 

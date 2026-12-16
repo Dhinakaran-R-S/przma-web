@@ -16,11 +16,7 @@ import { sectionsMissingFromPlan } from '@/lib/backend/security';
 import { AccessProvider, useAccess, planCode } from '@/lib/app-shell/AccessContext';
 import { useUnreadCounts } from '@/lib/backend/useUnreadCount';
 import { ChatLiveProvider } from '@/lib/app-shell/ChatLiveContext';
-import '@/components/vault/vault.css';
-import '@/components/app-shell/mobile.css';
-import '@/components/app-shell/theme-bridge.css';
-import '@/components/app-shell/polish.css';
-import '@/components/plans/plans.css';
+import '@/components/app-shell/app.css';
 
 /**
  * The real, routed app shell. Every screen under this route group gets a

@@ -1,0 +1,301 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   design.css: how the app looks. Loaded last; the older sheets set up structure,
+   this one settles color, type, spacing and surfaces for every screen.
+
+   The idea: a quiet frame around one clean sheet. The frame (header, menu) steps
+   back, the sheet carries the work. Lists are rows divided by hairlines, not stacks
+   of cards. One deep green means "you can act on this". Gold has a single job:
+   it marks what is new, live or happening now.
+
+   Screens with a lot of their own layout (home, chats, calendar, files) are in
+   design-screens.css.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.oli-app {
+  --frame: #eef1ec;
+  --sheet: #ffffff;
+  --soft: #f4f6f2;
+  --line: #e3e8e0;
+  --line-strong: #cfd7cc;
+  --ink: #17211b;
+  --ink-2: #505d55;
+  --ink-3: #626e66;
+  --act: #1f6b3d;
+  --act-hover: #185733;
+  --on-act: #ffffff;
+  --act-soft: #e7f1e9;
+  --light: #f2b632;
+  --on-light: #2b1d00;
+  --mark-ring: #1f6b3d;
+  --mine: #1f6b3d;
+  --bad: #b3362a;
+  --sheet-shadow: 0 1px 2px rgba(23, 33, 27, 0.04), 0 8px 24px -20px rgba(23, 33, 27, 0.28);
+  --pop-shadow: 0 2px 6px rgba(23, 33, 27, 0.06), 0 24px 56px -20px rgba(23, 33, 27, 0.32);
+
+  /* The names the older sheets use, pointed at the palette above. */
+  --oli-bg: var(--sheet);
+  --oli-surface: var(--sheet);
+  --oli-tab-bg: var(--soft);
+  --oli-border: var(--line);
+  --oli-text: var(--ink);
+  --oli-tab-text: var(--ink-2);
+  --oli-brown: var(--ink-2);
+  --oli-nav-section: var(--ink-3);
+  --oli-active-card: var(--act-soft);
+  --oli-green: var(--act);
+  --oli-green-active: var(--act);
+  --oli-gold: var(--light);
+  --oli-gold-text: #855c00;
+  --oli-on-fill: var(--on-act);
+  --oli-hairline: rgba(23, 33, 27, 0.05);
+  --oli-focus-ring: 0 0 0 3px rgba(31, 107, 61, 0.18);
+  --oli-shadow-sm: none;
+  --oli-shadow-md: var(--sheet-shadow);
+  --oli-shadow-lg: var(--pop-shadow);
+  --lift: none;
+  --lift-hover: none;
+  --surface-card: var(--sheet);
+  --text-dim: var(--ink-2);
+  --text-muted: var(--ink-3);
+  --accent-contrast: var(--on-act);
+  --red: var(--bad);
+  --r-card: 14px;
+  --r-control: 10px;
+  --gutter: 28px;
+  --oli-rail-collapsed: 68px;
+  --oli-rail-expanded: 228px;
+
+  background: var(--frame);
+  color: var(--ink);
+  font-family: var(--font-ui), 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans', 'Noto Sans Tamil', sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.oli-app[data-theme='dark'] {
+  --frame: #0b0f0d;
+  --sheet: #131916;
+  --soft: #1b2320;
+  --line: #27312c;
+  --line-strong: #3a4740;
+  --ink: #e8eeea;
+  --ink-2: #a9b6ae;
+  --ink-3: #8f9d95;
+  --act: #86d1a0;
+  --act-hover: #9cdcb2;
+  --on-act: #08170e;
+  --act-soft: rgba(134, 209, 160, 0.13);
+  --mark-ring: #86d1a0;
+  --mine: #245c3b;
+  --bad: #ff9d90;
+
+  --oli-bg: var(--sheet);
+  --oli-surface: var(--sheet);
+  --oli-tab-bg: var(--soft);
+  --oli-border: var(--line);
+  --oli-text: var(--ink);
+  --oli-tab-text: var(--ink-2);
+  --oli-brown: var(--ink-2);
+  --oli-nav-section: var(--ink-3);
+  --oli-active-card: var(--act-soft);
+  --oli-green: var(--act);
+  --oli-green-active: var(--act);
+  --oli-gold-text: #f2b632;
+  --oli-on-fill: var(--on-act);
+  --oli-hairline: rgba(255, 255, 255, 0.05);
+  --oli-focus-ring: 0 0 0 3px rgba(134, 209, 160, 0.24);
+  --oli-shadow-sm: none;
+  --oli-shadow-md: none;
+  --text-dim: var(--ink-2);
+  --text-muted: var(--ink-3);
+  --accent-contrast: var(--on-act);
+  --red: var(--bad);
+  --sheet-shadow: none;
+  --pop-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.8);
+}
+.oli-app button, .oli-app input, .oli-app textarea, .oli-app select { font-family: inherit; }
+.oli-app h1, .oli-app h2, .oli-app h3 { font-weight: 650; text-wrap: balance; }
+.oli-app time, .oli-app .oli-msg-time, .oli-app .oli-side-badge { font-variant-numeric: tabular-nums; }
+.oli-app button:focus-visible, .oli-app a:focus-visible, .oli-app summary:focus-visible { outline: 2px solid var(--act); outline-offset: 2px; box-shadow: none; }
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.oli-app .oli-header {
+  display: grid; grid-template-columns: var(--oli-rail-expanded) minmax(0, 1fr) auto; align-items: center; gap: 0; height: 58px; box-sizing: border-box;
+  padding: 0 14px 0 0; background: transparent; border: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; position: relative; z-index: 45;
+}
+.oli-app .oli-brand { display: inline-flex; align-items: center; gap: 10px; justify-self: start; margin-left: 14px; padding: 6px 10px; border: none; background: none; color: var(--ink); cursor: pointer; border-radius: 10px; }
+.oli-app .oli-logo { font-size: 21px; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); text-shadow: none; line-height: 1; }
+.oli-app .oli-search-launch { display: flex; align-items: center; gap: 10px; width: min(440px, 100%); height: 38px; padding: 0 8px 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); color: var(--ink-3); font-size: 14px; cursor: text; transition: border-color 0.15s; }
+.oli-app .oli-search-launch:hover { border-color: var(--line-strong); }
+.oli-app .oli-search-launch-text { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oli-app .oli-search-launch kbd { font: inherit; font-size: 12px; color: var(--ink-3); background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; }
+.oli-app .oli-header-right { gap: 4px; padding-left: 16px; }
+.oli-app .oli-header-btn { width: 38px; height: 38px; justify-content: center; padding: 0; color: var(--ink-2); border-radius: 10px; }
+.oli-app .oli-header-btn:hover { background: var(--oli-hairline); color: var(--ink); }
+.oli-app .oli-user-chip { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px 0 6px; border: none; background: none; box-shadow: none; border-radius: 10px; color: var(--ink); font-size: 14px; font-weight: 550; cursor: pointer; }
+.oli-app .oli-user-chip:hover { background: var(--oli-hairline); }
+.oli-app .oli-user-initial { width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; background: var(--act); color: var(--on-act); font-size: 13px; font-weight: 650; }
+.oli-app .oli-plan-pill { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; padding: 0; background: none; border: none; color: var(--ink-3); }
+
+/* ── Menu ───────────────────────────────────────────────────────────────── */
+.oli-app .oli-side-inner { background: var(--frame); border-right: none; padding: 4px 12px 12px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.oli-app .oli-side-list { gap: 1px; }
+.oli-app .oli-side-item { height: 36px; gap: 11px; padding: 0 10px; border-radius: 9px; color: var(--ink-2); font-size: 14.5px; font-weight: 500; background: none; box-shadow: none; transition: background 0.12s, color 0.12s; flex-shrink: 0; }
+.oli-app .oli-side-item .oli-side-icon { color: var(--ink-3); transform: none; }
+.oli-app .oli-side-item:hover:not(.active) { background: var(--oli-hairline); color: var(--ink); }
+.oli-app .oli-side-item.active { background: var(--sheet); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
+.oli-app .oli-side-item.active .oli-side-icon { color: var(--act); }
+.oli-app .oli-side-item.active::after { display: none; }
+.oli-app .oli-side-item.starts-group { margin-top: 16px; }
+/* Gold: something here is new. */
+.oli-app .oli-side-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: inline-grid; place-items: center; background: var(--light); color: var(--on-light); font-size: 12px; font-weight: 650; font-style: normal; box-shadow: none; line-height: 1; box-sizing: border-box; }
+.oli-app .oli-side-dot { background: var(--light); border-color: var(--frame); }
+
+@media (min-width: 641px) {
+  /* The sheet. */
+  .oli-app .oli-content { margin: 0 10px 10px 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--sheet-shadow); }
+}
+@media (min-width: 1024px) {
+  .oli-app .oli-side { width: var(--oli-rail-expanded); }
+  .oli-app .oli-side-inner, .oli-app .oli-side.expanded .oli-side-inner { width: var(--oli-rail-expanded); box-shadow: none; }
+  .oli-app .oli-side-item .oli-side-label { opacity: 1; transform: none; }
+  .oli-app .oli-side-badge { opacity: 1; }
+  .oli-app .oli-side-dot { display: none; }
+}
+@media (min-width: 641px) and (max-width: 1023px) {
+  .oli-app .oli-header { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .oli-app .oli-brand { margin-right: 18px; }
+  .oli-app .oli-side.expanded .oli-side-inner { border-right: 1px solid var(--line); box-shadow: var(--pop-shadow); }
+  .oli-app .oli-user-name, .oli-app .oli-plan-pill { display: none; }
+}
+
+/* ── Account panel: opens on the side its button is on ──────────────────── */
+.oli-app .oli-drawer-root { visibility: hidden; transition: visibility 0s 0.25s; }
+.oli-app .oli-drawer-root.open { visibility: visible; transition: none; }
+.oli-app .oli-drawer-overlay { background: rgba(12, 20, 15, 0.36); transition: opacity 0.2s; }
+.oli-app .oli-drawer { left: auto; right: 0; width: 320px; box-sizing: border-box; background: var(--sheet); border-left: 1px solid var(--line); box-shadow: none; transform: translateX(100%); transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); padding: 14px 12px; }
+.oli-app .oli-drawer-root.open .oli-drawer { transform: none; box-shadow: var(--pop-shadow); }
+.oli-app .oli-drawer-profile { flex-direction: row; gap: 12px; padding: 6px 4px 14px 10px; border-bottom: 1px solid var(--line); }
+.oli-app .oli-avatar { width: 44px; height: 44px; margin: 0; flex-shrink: 0; font-size: 18px; font-weight: 650; background: var(--act); color: var(--on-act); }
+.oli-app .oli-drawer-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.oli-app .oli-drawer-name { font-size: 16px; font-weight: 650; color: var(--ink); overflow-wrap: anywhere; }
+.oli-app .oli-drawer-member, .oli-app .oli-drawer-email { margin: 0; font-size: 14px; font-weight: 450; color: var(--ink-3); }
+.oli-app .oli-drawer-group { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.oli-app .oli-drawer-group:last-child { border-bottom: none; }
+.oli-app .oli-drawer-section { margin: 0; padding: 2px 10px 6px; font-size: 13px; color: var(--ink-3); }
+.oli-app .oli-drawer-item { display: flex; align-items: center; gap: 12px; width: 100%; height: 42px; padding: 0 10px; border: none; background: none; border-radius: 10px; color: var(--ink); font-size: 15px; font-weight: 500; cursor: pointer; text-align: left; }
+.oli-app .oli-drawer-item svg { color: var(--ink-3); }
+.oli-app .oli-drawer-item:hover { background: var(--soft); }
+.oli-app .oli-drawer-item.danger, .oli-app .oli-drawer-item.danger svg { color: var(--bad); }
+
+/* ── Page ───────────────────────────────────────────────────────────────── */
+.oli-app .oli-content-inner { max-width: 1040px; padding: 0 calc(var(--gutter) - 15px) 32px; }
+.oli-app .oli-screen-head { padding: 24px 15px 6px; }
+.oli-app .oli-screen-head h1 { display: block; margin: 0; font-size: 25px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; color: var(--ink); background: none; }
+.oli-app .oli-screen-head h1::after { display: none; }
+.oli-app .oli-screen-head p { margin: 3px 0 0; font-size: 15px; color: var(--ink-3); opacity: 1; }
+.oli-app .oli-section-title, .oli-app h2.oli-section-title { color: var(--ink); font-size: 15px; font-weight: 650; letter-spacing: 0; }
+.oli-app .oli-hint { font-size: 13.5px; color: var(--ink-3); opacity: 1; }
+.oli-app .form-group > label { text-transform: none; letter-spacing: 0; font-size: 14.5px; font-weight: 600; color: var(--ink); }
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+.oli-app .oli-btn, .oli-app .ghost-btn, .oli-app .cal-btn-secondary, .oli-app .cal-btn-primary, .oli-app .cal-btn-danger, .oli-app .cal-add-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 15px; border-radius: var(--r-control); box-sizing: border-box;
+  border: 1px solid var(--line-strong); background: var(--sheet); color: var(--ink); font-size: 14.5px; font-weight: 550; box-shadow: none; transform: none; filter: none; text-decoration: none; cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.oli-app .oli-btn:hover:not(:disabled), .oli-app .ghost-btn:hover:not(:disabled), .oli-app .cal-btn-secondary:hover:not(:disabled) { background: var(--soft); border-color: var(--line-strong); color: var(--ink); box-shadow: none; transform: none; }
+.oli-app .oli-btn-primary, .oli-app .cal-btn-primary, .oli-app .cal-add-btn { background: var(--act); border: 1px solid var(--act); color: var(--on-act); box-shadow: none; }
+.oli-app .oli-btn-primary:hover:not(:disabled), .oli-app .cal-btn-primary:hover:not(:disabled), .oli-app .cal-add-btn:hover:not(:disabled) { background: var(--act-hover); border: 1px solid var(--act-hover); color: var(--on-act); box-shadow: none; filter: none; transform: none; }
+.oli-app .oli-btn-sm { min-height: 32px; padding: 0 11px; font-size: 13.5px; border-radius: 9px; }
+.oli-app .oli-btn:disabled, .oli-app .ghost-btn:disabled, .oli-app .cal-btn-primary:disabled, .oli-app .cal-btn-secondary:disabled, .oli-app .cal-add-btn:disabled { opacity: 0.45; cursor: default; }
+.oli-app .oli-btn-danger, .oli-app .ghost-btn.danger, .oli-app .cal-btn-danger { color: var(--bad); background: transparent; border-color: transparent; }
+.oli-app .oli-btn-danger:hover:not(:disabled), .oli-app .ghost-btn.danger:hover:not(:disabled), .oli-app .cal-btn-danger:hover:not(:disabled) { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); border-color: transparent; }
+.oli-app .oli-btn-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: none; border-radius: 9px; background: none; color: var(--ink-2); cursor: pointer; box-shadow: none; }
+.oli-app .oli-btn-icon:hover { background: var(--soft); color: var(--ink); }
+
+/* ── Fields ─────────────────────────────────────────────────────────────── */
+.oli-app .oli-input, .oli-app .cal-field input, .oli-app .cal-field select, .oli-app .cal-modal textarea, .oli-app .cal-modal-body textarea,
+.oli-app .cal-modal input:not([type='checkbox']):not([type='radio']):not([type='color']) {
+  min-height: 40px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-control); background: var(--sheet); color: var(--ink); font-size: 15px; box-shadow: none; box-sizing: border-box;
+}
+.oli-app input::placeholder, .oli-app textarea::placeholder { color: var(--ink-3); opacity: 1; }
+.oli-app .oli-input:focus, .oli-app .cal-modal input:focus-visible, .oli-app .cal-modal textarea:focus-visible { outline: none; border-color: var(--act); box-shadow: var(--oli-focus-ring); }
+.oli-app .oli-field-label, .oli-app .cal-field > span, .oli-app .cal-choices legend { font-size: 14px; font-weight: 600; color: var(--ink); opacity: 1; }
+
+/* ── Tabs, filters, choices: one family ─────────────────────────────────── */
+.oli-app .hub-tabs, .oli-app .oli-detail-tabs { display: flex; gap: 22px; margin: 10px 15px 14px; padding: 0 !important; border: none; border-bottom: 1px solid var(--line); background: none; border-radius: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; flex-shrink: 0; }
+.oli-app .hub-tab, .oli-app .oli-detail-tab { flex: none; padding: 9px 0 10px; border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; color: var(--ink-3); opacity: 1; font-size: 14.5px; font-weight: 550; white-space: nowrap; }
+.oli-app .hub-tab:hover, .oli-app .oli-detail-tab:hover { color: var(--ink); }
+.oli-app .hub-tab.active, .oli-app .oli-detail-tab.active { color: var(--ink); border-bottom-color: var(--act); background: none; box-shadow: none; }
+.oli-app .hub-tab:focus-visible, .oli-app .oli-detail-tab:focus-visible { outline-offset: -2px; }
+
+.oli-app .commons-kinds { gap: 6px; }
+.oli-app .commons-kind, .oli-app .cal-choice, .oli-app .cal-choices.is-compact .cal-choice { min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--sheet); color: var(--ink-2); font-size: 13.5px; font-weight: 500; transition: background 0.12s, border-color 0.12s; box-sizing: border-box; }
+.oli-app .commons-kind:hover, .oli-app .cal-choice:hover { border-color: var(--line-strong); color: var(--ink); }
+.oli-app .commons-kind.active, .oli-app .cal-choices .cal-choice.is-on, .oli-app .cal-choices.is-compact .cal-choice.is-on { background: var(--act-soft); border-color: transparent; color: var(--act); font-weight: 600; }
+.oli-app .cal-choice-tick { border-color: var(--line-strong); border-radius: 5px; }
+.oli-app .cal-choice.is-on .cal-choice-tick { background: var(--act); border-color: var(--act); color: var(--on-act); }
+.oli-app .cal-choice:focus-within { outline-color: var(--act); }
+.oli-app .oli-chat-toggle, .oli-app .cal-views { display: inline-flex; gap: 2px; padding: 3px !important; border: none; border-radius: 10px; background: var(--soft); box-shadow: none; }
+.oli-app .oli-chat-toggle button, .oli-app .cal-views button { flex: none; width: auto; min-width: 0; height: auto; min-height: 30px; padding: 0 13px; border: none; border-radius: 8px; background: none; color: var(--ink-2); font-size: 13.5px; font-weight: 550; box-shadow: none; cursor: pointer; }
+.oli-app .oli-chat-toggle button.active, .oli-app .cal-views button.is-on { background: var(--sheet); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(23, 33, 27, 0.08); }
+.oli-app[data-theme='dark'] .oli-chat-toggle button.active, .oli-app[data-theme='dark'] .cal-views button.is-on { background: #2f3c36; box-shadow: none; }
+.oli-app .oli-check-row input[type='checkbox']:checked, .oli-app .cal-checkbox input[type='checkbox']:checked { background-color: var(--act); }
+.oli-app .oli-check-row input[type='checkbox']:focus-visible { outline-color: var(--act); }
+
+/* ── Rows ───────────────────────────────────────────────────────────────── */
+.oli-app .oli-circle-scroll { gap: 0; }
+.oli-app .oli-member-row { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 10px; border: none; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; transform: none; }
+.oli-app .oli-member-row:hover { background: var(--soft); box-shadow: none; transform: none; border-color: var(--line); }
+.oli-app .oli-member-name, .oli-app .oli-circle-card-name { font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--ink); }
+.oli-app .oli-circle-card-meta { font-size: 13.5px; color: var(--ink-3); opacity: 1; margin-top: 1px; }
+.oli-app .oli-circle-avatar, .oli-app .oli-member-avatar, .oli-app .oli-detail-avatar { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 600; letter-spacing: 0.01em; color: #fff; box-shadow: none; }
+.oli-app .oli-role-pill, .oli-app .count-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 6px; border: none; background: var(--soft); color: var(--ink-2); font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: capitalize; }
+.oli-app .oli-role-pill { width: max-content; }
+.oli-app .row-icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--ink-2); }
+.oli-app [data-unread='true'] .row-icon { background: color-mix(in srgb, var(--light) 26%, transparent); color: var(--ink); }
+.oli-app [data-unread='true'] .oli-online-dot { background: var(--light); box-shadow: none; order: 9; }
+.oli-app [data-unread='false'] .oli-member-name { font-weight: 500; }
+.oli-app .presence-dot { width: 11px; height: 11px; box-sizing: border-box; background: #2fa866; border-color: var(--sheet); right: -1px; bottom: -1px; }
+.oli-app .presence-text { font-size: 13px; color: var(--ink-3); opacity: 1; }
+.oli-app .presence-text.online { color: var(--act); font-weight: 500; }
+.oli-app .presence-text::first-letter { text-transform: uppercase; }
+/* A contact: name, handle and labels on one line, then whether they are here. */
+.oli-app [data-testid='contact-row'] .oli-member-info { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 1px 8px; }
+.oli-app [data-testid='contact-row'] .presence-text { flex-basis: 100%; }
+
+/* ── Empty places ───────────────────────────────────────────────────────── */
+.oli-app .oli-circle-empty, .oli-app .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; margin: 0; padding: 64px 24px; border: none; background: none; text-align: center; box-shadow: none; }
+.oli-app .oli-circle-empty h3, .oli-app .empty p { margin: 0; font-size: 17px; font-weight: 600; color: var(--ink); opacity: 1; }
+.oli-app .oli-circle-empty p, .oli-app .empty span:not(.empty-icon) { margin: 0; max-width: 46ch; font-size: 15px; color: var(--ink-3); opacity: 1; text-wrap: pretty; }
+.oli-app .oli-circle-empty .oli-btn, .oli-app .empty .ghost-btn { margin-top: 14px; width: auto; }
+.oli-app .empty-icon { color: var(--ink-3); opacity: 1; margin-bottom: 6px; animation: none; filter: none; font-size: 0; }
+
+/* ── Windows ────────────────────────────────────────────────────────────── */
+.oli-app .oli-modal-overlay, .oli-app .cal-modal-overlay { background: rgba(12, 20, 15, 0.4); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.oli-app .oli-modal, .oli-app .cal-modal { border: 1px solid var(--line); border-radius: 18px; background: var(--sheet); box-shadow: var(--pop-shadow); }
+.oli-app .cal-modal-head, .oli-app .oli-modal-header { padding: 18px 22px 12px; border-bottom: none; }
+.oli-app .cal-modal-head h3, .oli-app .oli-modal-header h3 { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; color: var(--ink); }
+.oli-app .cal-modal-body, .oli-app .oli-modal-body { padding: 6px 22px 22px; }
+.oli-app .cal-modal-close, .oli-app .oli-modal-close { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 9px; color: var(--ink-2); opacity: 1; }
+.oli-app .cal-modal-close:hover, .oli-app .oli-modal-close:hover { background: var(--soft); color: var(--ink); }
+
+/* ── Phone ──────────────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .oli-app { --gutter: 18px; background: var(--sheet); }
+  .oli-app .oli-header { grid-template-columns: auto minmax(0, 1fr) auto; height: 54px; padding: 0 8px 0 0; border-bottom: 1px solid var(--line); }
+  .oli-app .oli-brand { margin-left: 8px; }
+  .oli-app .oli-search-launch { justify-self: end; width: 40px; height: 40px; padding: 0; justify-content: center; border: none; background: none; color: var(--ink-2); }
+  .oli-app .oli-search-launch-text, .oli-app .oli-search-launch kbd, .oli-app .oli-user-name, .oli-app .oli-plan-pill { display: none; }
+  .oli-app .oli-header-right { gap: 0; padding-left: 0; }
+  .oli-app .oli-header-btn { width: 40px; height: 40px; }
+  .oli-app .oli-user-chip { padding: 0 6px; }
+  .oli-app .oli-content-inner { padding: 0 calc(var(--gutter) - 15px) 24px; }
+  .oli-app .oli-screen-head { padding-top: 18px; }
+  .oli-app .oli-screen-head h1 { font-size: 23px; }
+  .oli-app .oli-side-inner, .oli-app .oli-side.expanded .oli-side-inner { background: var(--sheet); border-top: 1px solid var(--line); box-shadow: none; }
+  .oli-app .oli-side-item, .oli-app .oli-side.expanded .oli-side-item { height: 54px; gap: 2px; }
+  .oli-app .oli-side-item.active { background: none; box-shadow: none; color: var(--act); }
+  .oli-app .oli-side-item.starts-group { margin-top: 0; }
+  .oli-app .oli-side-item .oli-side-label, .oli-app .oli-side.expanded .oli-side-item .oli-side-label { font-size: 12px; overflow: visible; text-overflow: clip; letter-spacing: -0.01em; }
+}

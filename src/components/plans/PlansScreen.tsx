@@ -6,7 +6,6 @@ import { normalizeDid } from '@/lib/backend/chat';
 import { NoSelfServicePlan, PaymentRequired, changeMyPlan, mySubscriptions, recordSubscription, setPlanAsAdmin } from '@/lib/backend/security';
 import type { SubscriptionInfo } from '@/lib/backend/operations.generated';
 import Choices from '@/components/app-shell/Choices';
-import './plans.css';
 
 /**
  * What each plan includes. These are the backend's own plans (individual, family, business): the role, the features and

@@ -58,15 +58,15 @@ export default function HomeScreen() {
           <span className="oli-section-title">{period === 'Morning' ? 'Morning Ritual' : 'Evening Ritual'}</span>
           <span className="oli-section-progress">
             {completed.size}/{MORNING_RITUALS.length} complete
-            <Icon name={ritualOpen ? 'chevron-down' : 'chevron-up'} size={12} color="#b68a4b" />
+            <Icon name={ritualOpen ? 'chevron-down' : 'chevron-up'} size={12} />
           </span>
         </button>
 
         {ritualOpen && (
           <>
             <div className="oli-tabs2">
-              <button className={`oli-tab2${period === 'Morning' ? ' active' : ''}`} onClick={() => setPeriod('Morning')}>☀ Morning</button>
-              <button className={`oli-tab2${period === 'Evening' ? ' active' : ''}`} onClick={() => setPeriod('Evening')}>◐ Evening</button>
+              <button className={`oli-tab2${period === 'Morning' ? ' active' : ''}`} onClick={() => setPeriod('Morning')}>Morning</button>
+              <button className={`oli-tab2${period === 'Evening' ? ' active' : ''}`} onClick={() => setPeriod('Evening')}>Evening</button>
             </div>
 
             <div className="oli-ritual-list">

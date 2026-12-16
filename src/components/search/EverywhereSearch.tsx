@@ -104,8 +104,8 @@ export default function EverywhereSearch({ token }: { token: string }) {
   }, [query, data, people]);
 
   return (
-    <div style={{ padding: '4px 15px 8px' }} data-testid="everywhere">
-      <div className="oli-screen-head" style={{ padding: 0 }}>
+    <div style={{ padding: '0 15px 8px' }} data-testid="everywhere">
+      <div className="oli-screen-head" style={{ paddingLeft: 0, paddingRight: 0 }}>
         <h1>Search</h1>
         <p>Find people, chats, schedules and files from one place.</p>
       </div>

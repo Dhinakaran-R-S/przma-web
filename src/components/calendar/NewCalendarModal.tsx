@@ -51,7 +51,7 @@ export default function NewCalendarModal({
         </label>
         <Choices label="Kind" testId="calendar-new-kind" options={KINDS} value={kind} onChange={setKind} />
         <ColorField value={color} onChange={setColor} />
-        {error && <p className="cal-error" role="alert">⚠ {error}</p>}
+        {error && <p className="cal-error" role="alert">{error}</p>}
         <div className="cal-form-actions">
           <button type="button" className="cal-btn-secondary" onClick={onClose}>
             Cancel

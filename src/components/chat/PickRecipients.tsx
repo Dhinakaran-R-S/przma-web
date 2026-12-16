@@ -129,7 +129,7 @@ export default function PickRecipients({
               <input value={typed} onChange={(e) => { setTyped(e.target.value); if (!multiple) { setDids([]); setCircleIds([]); } }} placeholder="raj" data-testid="pick-typed" />
             </label>
           )}
-          {error && <p className="cal-error" role="alert">⚠ {error}</p>}
+          {error && <p className="cal-error" role="alert">{error}</p>}
           <div className="cal-form-actions">
             <button type="button" className="cal-btn-secondary" onClick={onClose}>Cancel</button>
             <button type="submit" className="cal-btn-primary" disabled={busy || nothing} data-testid="pick-confirm">{busy ? 'Sending…' : confirmLabel}</button>
