@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/app-shell/AuthContext';
 import { appSignIn } from '@/lib/auth-mode';
 import { requestPasswordReset } from '@/lib/app-auth';
 import { takeDestination } from '@/lib/app-shell/destination';
-import '@/components/vault/vault.css';
+import '@/components/app-shell/app.css';
 
 /**
  * Login only, now that the app is real routes under (app)/ instead of tab

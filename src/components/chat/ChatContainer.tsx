@@ -1,5 +1,6 @@
 'use client';
 
+import { avatarColor } from '@/lib/app-shell/avatar-color';
 import { useWide } from '@/lib/app-shell/useWide';
 import { handleOf, nameFor, useNames } from '@/lib/app-shell/names';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -8,6 +9,7 @@ import ConversationView, { type MessageAction } from './ConversationView';
 import {
   PAGE_SIZE,
   deleteMessage,
+  forwardMessage,
   listThreads,
   loadConversation,
   loadInbox,
@@ -17,15 +19,21 @@ import {
   muteThread,
   normalizeDid,
   saveMessageToVault,
+  sendSummary,
+  sendToEach,
   sendDirectFile,
   sendDirectMessage,
+  shareContact,
   threadTitle,
   toChronological,
   unmuteThread,
   type Activity,
   type Thread,
 } from '@/lib/backend/chat';
-import { deleteCircleMessage, loadCircleMessages, sendCircleFile, sendCircleMessage } from '@/lib/backend/circles';
+import { deleteCircleMessage, joinCircle, loadCircleMessages, sendCircleFile, sendCircleMessage } from '@/lib/backend/circles';
+import PickRecipients from './PickRecipients';
+import type { CardActions } from './MessageCard';
+import { labelName } from '@/lib/backend/contact-labels';
 import { downloadAttachment, fetchAttachment } from '@/lib/backend/attachments';
 import { useBackendSubscription } from '@/lib/backend/useBackendSubscription';
 import { useFallbackPoll } from '@/lib/backend/useFallbackPoll';
@@ -38,7 +46,7 @@ import {
 } from '@/lib/backend/chat-extra';
 import type { ChatEvent } from '@/lib/backend/chat-channel';
 import { refreshPresenceNow, usePresence } from '@/lib/app-shell/usePresence';
-import { contactLabel, listContacts, shortDid, type Contact } from '@/lib/backend/people';
+import { addContact, contactLabel, labelsOf, listContacts, shortDid, type Contact } from '@/lib/backend/people';
 import { OnlineDot, PRESENCE_RULE, PresenceText, isOnline } from './Presence';
 import '@/components/commons/commons.css'; // the filter chips
 import { applyReaction, applyReceipt, refreshFrom } from '@/lib/backend/message-state';
@@ -69,6 +77,9 @@ function toOpen(t: Thread): Open {
   };
 }
 
+/** What can be part of a direct chat. */
+const CHAT_CATEGORIES = ['message', 'file', 'contact_card', 'circle_invite'];
+
 /**
  * Does this pushed item belong to the open chat? The thread key is not enough: a chat opened
  * from People or by typing a name has none until the first message passes through it.
@@ -77,7 +88,7 @@ function belongsTo(open: Open, a: Activity): boolean {
   if (open.threadKey && a.threadKey === open.threadKey) return true;
   if (open.kind === 'circle') return !!open.circleId && a.circleId === open.circleId;
   if (open.kind === 'dm') {
-    return !!open.peerDid && a.actorDid === open.peerDid && !a.circleId && (a.category === 'message' || a.category === 'file');
+    return !!open.peerDid && a.actorDid === open.peerDid && !a.circleId && CHAT_CATEGORIES.includes(a.category ?? '');
   }
   return false;
 }
@@ -128,6 +139,22 @@ export default function ChatContainer({
   const [typing, setTyping] = useState(false);
   const typingSent = useRef(false);
   const wide = useWide();
+  const [forwarding, setForwarding] = useState<{ threadKey: string; id: string } | null>(null);
+  const [sharingContact, setSharingContact] = useState(false);
+  /** Shows only chats with people I labelled so; the backend does the choosing (`threads(label:)`). */
+  const [threadLabel, setThreadLabel] = useState('');
+  const [labelled, setLabelled] = useState<{ label: string; keys: Set<string> } | null>(null);
+  useEffect(() => {
+    if (!threadLabel) return;
+    let current = true;
+    void listThreads(token, threadLabel)
+      .then((rows) => current && setLabelled({ label: threadLabel, keys: new Set(rows.map((t) => t.threadKey ?? '')) }))
+      .catch((err) => current && setError(err instanceof Error ? err.message : String(err)));
+    return () => {
+      current = false;
+    };
+    // `threads` is here so that a new message keeps the filtered list up to date.
+  }, [threadLabel, threads, token]);
 
   /** The chat-list row of the open chat: its pins and its history switch live there. */
   const row = open?.threadKey ? threads.find((t) => t.threadKey === open.threadKey) : undefined;
@@ -298,6 +325,9 @@ export default function ChatContainer({
       setMessages((cur) => cur.filter((x) => x.id !== id));
     };
     const list: MessageAction[] = [];
+    if (threadKey && open.kind !== 'system' && !id.startsWith('pending-')) {
+      list.push({ key: 'forward', label: 'Forward', run: async () => setForwarding({ threadKey, id }) });
+    }
     if (open.kind === 'circle') {
       list.push({ key: 'delete', label: 'Delete', danger: true, run: remove(true) });
     } else if (threadKey) {
@@ -332,6 +362,17 @@ export default function ChatContainer({
     }
     return list;
   }
+
+  const cards: CardActions = {
+    addContact: async (who) => void (await addContact(who, token)),
+    message: (who) => chatWith(who),
+    join: async (code) => {
+      const res = await joinCircle(code, token);
+      void refreshThreads();
+      return res.status ?? 'active';
+    },
+    openCircle: onOpenCircle,
+  };
 
   async function toggleMute() {
     if (!open?.threadKey) return;
@@ -579,7 +620,10 @@ export default function ChatContainer({
           <button className="oli-btn-icon" onClick={() => { setOpen(null); setError(null); void refreshThreads(); }} aria-label="Back to chats" data-testid="chat-back">
             <Icon name="arrow-left" size={18} />
           </button>
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <span className="oli-detail-avatar" aria-hidden="true" style={{ background: avatarColor(titleFor(open.kind === 'dm' ? open.peerDid : null, open.title)) }}>
+            {titleFor(open.kind === 'dm' ? open.peerDid : null, open.title).slice(0, 2).toUpperCase()}
+          </span>
+          <div className="oli-detail-who">
             <h2 className="oli-detail-title" style={{ margin: 0 }}>{titleFor(open.kind === 'dm' ? open.peerDid : null, open.title)}</h2>
             <PresenceText presence={presence} testId="presence" />
           </div>
@@ -591,6 +635,11 @@ export default function ChatContainer({
           {open.threadKey && open.kind !== 'system' && (
             <button className="oli-btn oli-btn-sm" onClick={() => void togglePinChat()} data-testid="chat-pin">
               {row?.pinned ? 'Unpin chat' : 'Pin chat'}
+            </button>
+          )}
+          {open.kind === 'dm' && open.peerDid && (
+            <button className="oli-btn oli-btn-sm" onClick={() => setSharingContact(true)} data-testid="chat-share-contact">
+              Share contact
             </button>
           )}
           {open.threadKey && open.kind === 'dm' && (
@@ -637,6 +686,7 @@ export default function ChatContainer({
             onAttach={open.kind !== 'system' ? attach : undefined}
             onVoice={open.kind !== 'system' ? sendVoice : undefined}
             onFetchFile={fetchFile}
+            cardActions={cards}
             ticks={open.kind === 'dm'}
             pinnedIds={pinnedIds}
             onReact={open.kind !== 'system' ? react : undefined}
@@ -644,6 +694,45 @@ export default function ChatContainer({
             typingText={typing ? `${titleFor(open.peerDid, open.title)} is typing…` : null}
           />
         </div>
+        {forwarding && (
+          <PickRecipients
+            title="Forward to"
+            confirmLabel="Forward"
+            token={token}
+            multiple
+            exclude={[did]}
+            onConfirm={async ({ dids, circleIds }) => {
+              const { done, failed } = await sendToEach([...dids, ...circleIds.map((c) => `c:${c}`)], (t) =>
+                forwardMessage(forwarding.threadKey, forwarding.id, t.startsWith('c:') ? { circleId: t.slice(2) } : { toDid: t }, token)
+              );
+              const here = openRef.current;
+              const mine = done.filter((s) => here?.threadKey && s.threadKey === here.threadKey);
+              if (mine.length) setMessages((cur) => mergeMessages(cur, mine));
+              setNotice(failed.length < dids.length + circleIds.length ? `Forwarded to ${done.length}.` : null);
+              void refreshThreads();
+              const named = (t: string) => (t.startsWith('c:') ? 'a circle' : nameFor(t));
+              return sendSummary('Forwarded', done.length, failed, named) ?? undefined;
+            }}
+            onClose={() => setForwarding(null)}
+          />
+        )}
+        {sharingContact && open.peerDid && (
+          <PickRecipients
+            title={`Share a contact with ${titleFor(open.peerDid, open.title)}`}
+            confirmLabel="Share"
+            peopleLabel="Which contacts?"
+            token={token}
+            multiple
+            circles={false}
+            exclude={[did, open.peerDid]}
+            onConfirm={async ({ dids }) => {
+              const { done, failed } = await sendToEach(dids, (c) => shareContact(open.peerDid!, c, token));
+              for (const sent of done) afterSend(sent);
+              return sendSummary('Shared', done.length, failed, nameFor) ?? undefined;
+            }}
+            onClose={() => setSharingContact(false)}
+          />
+        )}
       </div>
   ) : null;
   // A narrow screen shows one at a time; a wide one shows the list with the conversation beside it.
@@ -654,7 +743,8 @@ export default function ChatContainer({
   const chats = threads.filter((t) => t.kind !== 'system');
   const unreadPeople = chats.filter((t) => t.kind !== 'circle').reduce((n, t) => n + (t.unreadCount ?? 0), 0);
   const unreadCircles = chats.filter((t) => t.kind === 'circle').reduce((n, t) => n + (t.unreadCount ?? 0), 0);
-  const listed = chats.filter(
+  const anyUnread = chats.some((t) => (t.unreadCount ?? 0) > 0);
+  const listed = chats.filter((t) => !threadLabel || (labelled?.label === threadLabel && labelled.keys.has(t.threadKey ?? ''))).filter(
     (t) => kindFilter === 'all' || (kindFilter === 'people' ? t.kind !== 'circle' : kindFilter === 'circles' ? t.kind === 'circle' : (t.unreadCount ?? 0) > 0)
   );
 
@@ -692,7 +782,7 @@ export default function ChatContainer({
               {online.map(([who, name]) => (
                 <button key={who} type="button" className="online-person" onClick={() => chatWith(who)} title={`Chat with ${name}`} data-testid="online-person">
                   <span className="presence-anchor">
-                    <span className="oli-circle-avatar">{name.slice(0, 2).toUpperCase()}</span>
+                    <span className="oli-circle-avatar" style={{ background: avatarColor(name) }}>{name.slice(0, 2).toUpperCase()}</span>
                     <OnlineDot presence={statuses.get(who)} />
                   </span>
                   <span className="online-person-name">{name}</span>
@@ -712,9 +802,18 @@ export default function ChatContainer({
         ))}
       </div>
 
-      {chats.some((t) => (t.unreadCount ?? 0) > 0) && (
-        <div style={{ padding: '4px 15px 0' }}>
-          <button className="oli-btn oli-btn-sm" onClick={() => void readAll()} data-testid="mark-all-read">Mark all read</button>
+      {(contacts.length > 0 || threadLabel || anyUnread) && (
+        <div className="chat-narrow">
+          {(contacts.length > 0 || threadLabel) && (
+        <div className="commons-kinds" role="group" aria-label="Chats with people labelled" data-testid="chat-labels">
+          {['', ...new Set(['family', 'friend', ...contacts.flatMap((c) => labelsOf(c))])].map((l) => (
+            <button key={l || 'any'} type="button" className={`commons-kind${threadLabel === l ? ' active' : ''}`} aria-pressed={threadLabel === l} onClick={() => setThreadLabel(l)} data-testid={`chat-label-${l || 'any'}`}>
+              {l ? labelName(l) : 'Anyone'}
+            </button>
+          ))}
+        </div>
+          )}
+          {anyUnread && <button type="button" className="chat-read-all" onClick={() => void readAll()} data-testid="mark-all-read">Mark all read</button>}
         </div>
       )}
 
@@ -731,7 +830,7 @@ export default function ChatContainer({
         )}
         {status === 'ready' && chats.length > 0 && listed.length === 0 && (
           <div className="oli-circle-empty" data-testid="chat-filter-empty">
-            <h3>{kindFilter === 'unread' ? 'Nothing unread' : kindFilter === 'circles' ? 'No circle chats' : 'No chats with people'}</h3>
+            <h3>{threadLabel && kindFilter === 'all' ? `No chats with people labelled ${labelName(threadLabel)}` : kindFilter === 'unread' ? 'Nothing unread' : kindFilter === 'circles' ? 'No circle chats' : 'No chats with people'}</h3>
           </div>
         )}
         {listed.map((t) => (
@@ -742,7 +841,7 @@ export default function ChatContainer({
             data-testid="thread-row"
           >
             <span className="presence-anchor">
-              <span className="oli-circle-avatar">{titleFor(t.kind === 'dm' ? t.peerDid : null, threadTitle(t)).slice(0, 2).toUpperCase()}</span>
+              <span className="oli-circle-avatar" style={{ background: avatarColor(titleFor(t.kind === 'dm' ? t.peerDid : null, threadTitle(t))) }}>{titleFor(t.kind === 'dm' ? t.peerDid : null, threadTitle(t)).slice(0, 2).toUpperCase()}</span>
               {t.kind === 'dm' && t.peerDid && <OnlineDot presence={statuses.get(t.peerDid)} />}
             </span>
             <span className="oli-circle-card-body">

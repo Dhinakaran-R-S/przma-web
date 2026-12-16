@@ -13,6 +13,7 @@ import {
   type SearchMode,
   type SearchStats,
 } from '@/lib/backend/search';
+import Choices from '@/components/app-shell/Choices';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const MODE_LABEL: Record<SearchMode, string> = {
@@ -102,9 +103,7 @@ export default function SearchContainer({ token }: { token: string }) {
           aria-label="Search"
           data-testid="search-input"
         />
-        <select className="oli-input" style={{ width: 'auto' }} value={mode} onChange={(e) => setMode(e.target.value as SearchMode)} aria-label="Search by" data-testid="search-mode">
-          {SEARCH_MODES.map((m) => <option key={m} value={m}>{MODE_LABEL[m]}</option>)}
-        </select>
+        <Choices compact hideLabel label="Search by" testId="search-mode" options={SEARCH_MODES.map((m) => ({ value: m, label: MODE_LABEL[m] }))} value={mode} onChange={(v) => setMode(v as SearchMode)} />
         <button className="oli-btn oli-btn-primary" type="submit" disabled={searching || !q.trim()} data-testid="search-go">
           <Icon name="eye" size={14} /> {searching ? 'Searching…' : 'Search'}
         </button>

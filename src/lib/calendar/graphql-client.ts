@@ -19,13 +19,15 @@
 // CORS entirely without touching their code. See that route for the
 // real backend URL (server-only env var, not exposed to the browser).
 import { withRegistration } from '@/lib/backend/ensure-registered';
+import { learnNames } from '@/lib/app-shell/names';
+import { friendlyMessage } from '@/lib/backend/error-codes';
 
 const GRAPHQL_BACKEND = process.env.NEXT_PUBLIC_GRAPHQL_CALENDAR_BACKEND || '/api/calendar-graphql-proxy';
 const GRAPHQL_ENDPOINT = GRAPHQL_BACKEND.startsWith('/') ? GRAPHQL_BACKEND : `${GRAPHQL_BACKEND}/api/graphql`;
 
 export class GraphQLError extends Error {
   constructor(public errors: { message: string; path?: string[] }[]) {
-    super(errors.map((e) => e.message).join('; '));
+    super(errors.map((e) => friendlyMessage(e.message) ?? e.message).join('; '));
   }
 }
 
@@ -55,6 +57,7 @@ export async function graphqlRequest<T>(
       throw new GraphQLError(body.errors);
     }
 
+    learnNames(body.data);
     return body.data as T;
   });
 }

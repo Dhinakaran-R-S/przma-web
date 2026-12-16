@@ -2,7 +2,7 @@
  * calendar-list.ts
  * ────────────────
  * The calendars shown on the timeline: mine first, then the ones shared with me, each with a
- * colour slot, who owns it, and whether I may add events to it.
+ * color slot, who owns it, and whether I may add events to it.
  */
 import { nameFor } from '@/lib/app-shell/names';
 import type { GqlCalendar } from './graphql-calendar-client';
@@ -11,9 +11,10 @@ import { assignSlots } from './calendar-palette';
 export interface CalendarInfo {
   calendarId: string;
   name: string;
-  /** Colour slot of the grid (see calendar-palette.ts). */
+  /** Color slot of the grid (see calendar-palette.ts). */
   slot: string;
   owned: boolean;
+  ownerDid: string;
   role: 'owner' | 'editor' | 'viewer';
   /** Short name of the owner, for calendars that are not mine. */
   ownerName: string;
@@ -25,7 +26,7 @@ export interface CalendarInfo {
 
 export function toCalendarInfos(calendars: GqlCalendar[], myDid: string): CalendarInfo[] {
   const usable = calendars.filter((c) => c.status !== 'archived');
-  // Mine first (the default one at the top), then shared ones by name: stable, so colours do not jump around.
+  // Mine first (the default one at the top), then shared ones by name: stable, so colors do not jump around.
   const ordered = [...usable].sort((a, b) => {
     const mine = Number(b.ownerDid === myDid) - Number(a.ownerDid === myDid);
     return mine || Number(!!b.isDefault) - Number(!!a.isDefault) || a.name.localeCompare(b.name) || a.calendarId.localeCompare(b.calendarId);
@@ -39,6 +40,7 @@ export function toCalendarInfos(calendars: GqlCalendar[], myDid: string): Calend
       name: c.name,
       slot: slots[c.calendarId],
       owned,
+      ownerDid: c.ownerDid,
       role,
       ownerName: owned ? 'You' : nameFor(c.ownerDid),
       canAdd: role !== 'viewer',

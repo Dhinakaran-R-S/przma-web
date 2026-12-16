@@ -20,6 +20,7 @@ import {
   type OperationVariables,
 } from './operations.generated';
 import { withRegistration } from './ensure-registered';
+import { learnNames } from '@/lib/app-shell/names';
 import { codeFromStatus, codeOf, friendlyMessage } from './error-codes';
 
 export const BACKEND_GRAPHQL_URL = '/api/przma-proxy/api/graphql';
@@ -139,7 +140,9 @@ export async function callOperation<K extends OperationName>(
 
     for (let attempt = 0; ; attempt++) {
       try {
-        return (await once()).result;
+        const { result } = await once();
+        learnNames(result);
+        return result;
       } catch (err) {
         if (!(err instanceof BackendError) || err.code !== 'rate_limited' || attempt >= RATE_LIMIT_WAITS_MS.length) throw err;
         const asked = (err as { wait?: number }).wait;

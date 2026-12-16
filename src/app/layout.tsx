@@ -1,4 +1,13 @@
+import localFont from 'next/font/local';
 import { AuthProvider } from '@/lib/app-shell/AuthContext';
+
+/** Served from the app itself: no request to a font service, and it works offline. */
+const figtree = localFont({
+  src: '../fonts/figtree-latin.woff2',
+  weight: '300 900',
+  variable: '--font-ui',
+  display: 'swap',
+});
 
 export const metadata = {
   title: 'PRZMA Web',
@@ -17,7 +26,7 @@ export const metadata = {
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={figtree.variable}>
       <body>
         <AuthProvider>{children}</AuthProvider>
       </body>

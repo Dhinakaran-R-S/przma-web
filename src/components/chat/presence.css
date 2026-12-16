@@ -81,3 +81,5 @@
   border-bottom-color: var(--oli-green-active);
   color: var(--oli-green-active);
 }
+
+.contact-labels { display: flex; flex-wrap: wrap; gap: 4px; }

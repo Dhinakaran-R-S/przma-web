@@ -11,8 +11,14 @@ import { getMyAccess } from '@/lib/backend/security';
 import { callOperation } from '@/lib/backend/gql';
 import type { AccessProfile } from '@/lib/backend/operations.generated';
 
-export const PLAN_LABEL: Record<string, string> = { free: 'Basic', premium: 'Premium', business: 'Business' };
-export const planName = (code: string | null | undefined): string => (code ? (PLAN_LABEL[code] ?? code.charAt(0).toUpperCase() + code.slice(1)) : '');
+export const PLAN_LABEL: Record<string, string> = { individual: 'Individual', family: 'Family', business: 'Business' };
+/** Accounts made before the plans were renamed still carry the old codes. */
+const OLD_PLAN: Record<string, string> = { free: 'individual', basic: 'individual', premium: 'family' };
+export const planCode = (code: string | null | undefined): string => (code ? (OLD_PLAN[code] ?? code) : '');
+export const planName = (code: string | null | undefined): string => {
+  const c = planCode(code);
+  return c ? (PLAN_LABEL[c] ?? c.charAt(0).toUpperCase() + c.slice(1)) : '';
+};
 
 export interface AccessValue {
   access: AccessProfile | null;

@@ -19,7 +19,7 @@ export default function SettingsRoute() {
         <div className="form-group">
           <label className="form-label">Appearance</label>
           <button className="ghost-btn" onClick={toggleTheme}>
-            {isDark ? '☀️ Switch to Light' : '🌙 Switch to Dark'}
+            {isDark ? 'Switch to light' : 'Switch to dark'}
           </button>
         </div>
         <div className="form-group">

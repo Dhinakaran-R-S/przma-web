@@ -125,7 +125,7 @@
   color: var(--oli-green-active);
   flex-shrink: 0;
 }
-.oli-plan-pill.plan-premium {
+.oli-plan-pill.plan-family {
   background: rgba(238, 176, 17, 0.16);
   color: #9a6f00;
 }

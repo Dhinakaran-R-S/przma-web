@@ -1,6 +1,7 @@
 'use client';
 
 import { nameFor } from '@/lib/app-shell/names';
+import MessageCard, { isCard, type CardActions } from './MessageCard';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/app-shell/Icon';
 import { messageText, sentAtToDate, type Activity } from '@/lib/backend/chat';
@@ -45,6 +46,8 @@ export interface ConversationViewProps {
   onVoice?: (file: File, durationMs: number) => Promise<void>;
   /** Fetches a received file so a voice note can be played here. */
   onFetchFile?: (message: Activity) => Promise<Blob>;
+  /** The buttons of contact and invite cards; without it the cards are only shown. */
+  cardActions?: CardActions;
 }
 
 /** Plays a voice note or audio file: fetched when asked, then played by the browser. */
@@ -82,13 +85,12 @@ const TICKS: Record<string, { mark: string; label: string }> = {
 };
 
 function attachmentLabel(m: Activity): string {
-  const icon = m.voice ? '🎤' : m.mediaType === 'image' ? '📷' : m.mediaType === 'video' ? '🎥' : m.mediaType === 'audio' ? '🎵' : '📎';
   const name = m.voice ? 'Voice message' : m.objectName || 'file';
   const bytes = m.objectSizeBytes ?? 0;
   const size = !bytes ? '' : bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   const secs = m.durationMs ? Math.round(m.durationMs / 1000) : 0;
   const length = secs ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : '';
-  return [`${icon} ${name}`, length, size].filter(Boolean).join(' · ');
+  return [name, length, size].filter(Boolean).join(' · ');
 }
 
 /** [emoji, how many, whether one of them is mine] */
@@ -130,6 +132,7 @@ export default function ConversationView({
   onReact,
   onVoice,
   onFetchFile,
+  cardActions,
 }: ConversationViewProps) {
   const [recording, setRecording] = useState<Recording | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -341,10 +344,12 @@ export default function ConversationView({
               <div className="oli-msg-bubble-wrap">
               <div className={`oli-msg-bubble${pinned ? ' pinned' : ''}${hasMenu ? ' has-menu' : ''}`}>
                 {pinned && <div className="oli-msg-pinned-tag" data-testid="pinned-tag">Pinned</div>}
-                {m.content || m.text ? <div>{m.content || m.text}</div> : null}
-                {m.objectCas ? <div data-testid="attachment">{attachmentLabel(m)}</div> : null}
+                {m.forwarded && <div className="msg-forwarded" data-testid="forwarded-tag">↪ Forwarded{m.forwardedFrom && m.forwardedFrom !== myDid ? ` from ${nameFor(m.forwardedFrom)}` : ''}</div>}
+                {/* A card replaces the plain text the backend adds for older apps. */}
+                {isCard(m) ? <MessageCard message={m} myDid={myDid} actions={cardActions} /> : m.content || m.text ? <div>{m.content || m.text}</div> : null}
+                {m.objectCas ? <div className="msg-file" data-testid="attachment"><Icon name={m.voice ? 'mic' : 'paperclip'} size={15} />{attachmentLabel(m)}</div> : null}
                 {m.objectCas && onFetchFile && (m.voice || m.mediaType === 'audio') ? <Player message={m} load={onFetchFile} /> : null}
-                {!m.content && !m.text && !m.objectCas ? messageText(m) : null}
+                {!m.content && !m.text && !m.objectCas && !isCard(m) ? messageText(m) : null}
               </div>
               {menuNode}
               </div>
@@ -407,7 +412,7 @@ export default function ConversationView({
             <>
               <input ref={fileRef} type="file" hidden onChange={attach} aria-label="Choose a file to send" data-testid="attach-input" />
               <button type="button" className="oli-msg-act" onClick={() => fileRef.current?.click()} disabled={sending} aria-label="Attach a file" data-testid="attach-button">
-                <Icon name="upload" size={16} />
+                <Icon name="paperclip" size={18} strokeWidth={1.8} />
               </button>
             </>
           )}
@@ -422,7 +427,7 @@ export default function ConversationView({
             <>
               {onVoice && micAvailable && (
                 <button type="button" className="oli-msg-act" onClick={() => void startVoice()} disabled={sending} aria-label="Record a voice note" data-testid="voice-record">
-                  🎤
+                  <Icon name="mic" size={18} strokeWidth={1.8} />
                 </button>
               )}
               <input

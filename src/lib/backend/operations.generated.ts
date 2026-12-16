@@ -79,6 +79,17 @@ export interface PlanChangeResult {
   storage?: string | null;
 }
 
+export interface SubscriptionInfo {
+  id?: number | null;
+  did?: string | null;
+  plan?: string | null;
+  status?: string | null;
+  paidFrom?: string | null;
+  paidUntil?: string | null;
+  paymentRef?: string | null;
+  active?: boolean | null;
+}
+
 export interface AccountStatusResult {
   did?: string | null;
   status?: string | null;
@@ -93,6 +104,7 @@ export interface FeatureGrant {
 export interface Calendar {
   calendarId?: string | null;
   ownerDid?: string | null;
+  ownerName?: string | null;
   name?: string | null;
   calendarType?: string | null;
   color?: string | null;
@@ -131,6 +143,7 @@ export interface CalendarEvent {
   eventId?: string | null;
   calendarId?: string | null;
   ownerDid?: string | null;
+  ownerName?: string | null;
   createdBy?: string | null;
   title?: string | null;
   description?: string | null;
@@ -139,6 +152,7 @@ export interface CalendarEvent {
   myNote?: string | null;
   color?: string | null;
   category?: string | null;
+  scheduleType?: string | null;
   allDay?: boolean | null;
   assignedTo?: string | null;
   attachments?: Array<CalendarAttachment | null> | null;
@@ -161,6 +175,8 @@ export interface CalendarInvite {
   calendarId?: string | null;
   eventId?: string | null;
   inviteeDid?: string | null;
+  inviteeName?: string | null;
+  inviteeNickname?: string | null;
   rsvp?: string | null;
   invitedBy?: string | null;
   invitedAt?: string | null;
@@ -192,6 +208,18 @@ export interface FileCatalogue {
   publicShareUrl?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
+}
+
+export interface StorageSummary {
+  plan?: string | null;
+  quotaBytes?: number | null;
+  usedBytes?: number | null;
+  freeBytes?: number | null;
+  usedPercent?: number | null;
+  privateFiles?: number | null;
+  publicFiles?: number | null;
+  businessFiles?: number | null;
+  upgradePlans?: Array<string | null> | null;
 }
 
 export interface ChatPrivacy {
@@ -237,6 +265,8 @@ export interface Activity {
   activityType?: string | null;
   category?: string | null;
   actorDid?: string | null;
+  actorName?: string | null;
+  actorNickname?: string | null;
   content?: string | null;
   text?: string | null;
   objectCas?: string | null;
@@ -256,10 +286,33 @@ export interface Activity {
   voice?: boolean | null;
   reactions?: Array<Reaction | null> | null;
   originDevice?: string | null;
+  forwarded?: boolean | null;
+  forwardedFrom?: string | null;
+  cardDid?: string | null;
+  cardNickname?: string | null;
+  cardName?: string | null;
+  inviteCode?: string | null;
+  inviteCircleId?: string | null;
+  inviteCircleName?: string | null;
+  inviteMemberCount?: number | null;
+  inviteUrl?: string | null;
+}
+
+export interface CircleInviteShareResult {
+  code?: string | null;
+  url?: string | null;
+  sent?: number | null;
+  failed?: Array<ShareFailure | null> | null;
+}
+
+export interface ShareFailure {
+  target?: string | null;
+  reason?: string | null;
 }
 
 export interface Reaction {
   did?: string | null;
+  reactorName?: string | null;
   emoji?: string | null;
   at?: number | null;
 }
@@ -268,6 +321,8 @@ export interface Thread {
   threadKey?: string | null;
   kind?: string | null;
   peerDid?: string | null;
+  peerName?: string | null;
+  peerNickname?: string | null;
   circleId?: string | null;
   title?: string | null;
   unreadCount?: number | null;
@@ -301,6 +356,7 @@ export interface SavedFile {
 export interface Circle {
   circleId?: string | null;
   ownerDid?: string | null;
+  ownerName?: string | null;
   name?: string | null;
   visibility?: string | null;
   memberCount?: number | null;
@@ -319,6 +375,8 @@ export interface Circle {
 export interface CircleMember {
   circleId?: string | null;
   memberDid?: string | null;
+  memberName?: string | null;
+  memberNickname?: string | null;
   role?: string | null;
   status?: string | null;
   joinMethod?: string | null;
@@ -375,6 +433,7 @@ export interface CircleStatus {
 export interface PublicCircle {
   circleId?: string | null;
   ownerDid?: string | null;
+  ownerName?: string | null;
   name?: string | null;
 }
 
@@ -490,6 +549,7 @@ export interface SharedToCommons {
 
 export interface UserPresence {
   did?: string;
+  userName?: string | null;
   online?: boolean;
   devices?: number | null;
   visible?: boolean | null;
@@ -498,6 +558,7 @@ export interface UserPresence {
 
 export interface TypingEvent {
   fromDid?: string | null;
+  fromName?: string | null;
   threadKey?: string | null;
   typing?: boolean | null;
   at?: string | null;
@@ -530,8 +591,15 @@ export interface Contact {
   displayName?: string | null;
   source?: string | null;
   contactType?: string | null;
+  labels?: Array<string | null> | null;
   status?: string | null;
   addedAt?: number | null;
+}
+
+export interface ContactImportResult {
+  added?: number | null;
+  already?: number | null;
+  notFound?: Array<string | null> | null;
 }
 
 export interface ContactType {
@@ -559,6 +627,8 @@ export interface UserCard {
 
 export interface Follower {
   followerDid?: string | null;
+  followerName?: string | null;
+  followerNickname?: string | null;
   followStatus?: string | null;
   dismissed?: boolean | null;
   followedAt?: number | null;
@@ -566,6 +636,7 @@ export interface Follower {
 
 export interface Following {
   targetDid?: string | null;
+  targetName?: string | null;
   nickname?: string | null;
   followStatus?: string | null;
   followedAt?: number | null;
@@ -600,6 +671,7 @@ export interface CalendarEventInput {
   notes?: string;
   color?: string;
   category?: string;
+  scheduleType?: string;
   startsAt?: string;
   endsAt?: string;
   allDay?: boolean;
@@ -638,109 +710,116 @@ export interface OperationDef {
 
 export const OPERATIONS = {
   ackMessages: { kind: 'mutation', document: "mutation AckMessages($deviceId: String!, $upToId: String!) { ackMessages(deviceId: $deviceId, upToId: $upToId) }", upload: false },
-  addContact: { kind: 'mutation', document: "mutation AddContact($did: String!, $contactType: String) { addContact(did: $did, contactType: $contactType) { contactDid nickname displayName source contactType status addedAt } }", upload: false },
-  addContactFromFollower: { kind: 'mutation', document: "mutation AddContactFromFollower($did: String!) { addContactFromFollower(did: $did) { contactDid nickname displayName source contactType status addedAt } }", upload: false },
-  addMember: { kind: 'mutation', document: "mutation AddMember($circleId: String!, $memberDid: String!) { addMember(circleId: $circleId, memberDid: $memberDid) { circleId memberDid role status joinMethod invitedBy joinedAt } }", upload: false },
+  addContact: { kind: 'mutation', document: "mutation AddContact($did: String!, $contactType: String) { addContact(did: $did, contactType: $contactType) { contactDid nickname displayName source contactType labels status addedAt } }", upload: false },
+  addContactByNickname: { kind: 'mutation', document: "mutation AddContactByNickname($nickname: String!, $labels: [String!]) { addContactByNickname(nickname: $nickname, labels: $labels) { contactDid nickname displayName source contactType labels status addedAt } }", upload: false },
+  addContactFromFollower: { kind: 'mutation', document: "mutation AddContactFromFollower($did: String!) { addContactFromFollower(did: $did) { contactDid nickname displayName source contactType labels status addedAt } }", upload: false },
+  addMember: { kind: 'mutation', document: "mutation AddMember($circleId: String!, $memberDid: String!) { addMember(circleId: $circleId, memberDid: $memberDid) { circleId memberDid memberName memberNickname role status joinMethod invitedBy joinedAt } }", upload: false },
   adminAccount: { kind: 'query', document: "query AdminAccount($did: String!) { adminAccount(did: $did) { did status plan roles scopes features storage { tier bucket basePath status } sessionPolicy { maxSessionSeconds idleTimeoutSeconds maxDevices maxKeyDays } quotaBytes usedBytes usedPercent authMethod } }", upload: false },
   adminGrantFeature: { kind: 'mutation', document: "mutation AdminGrantFeature($did: String!, $feature: String!, $source: String!, $days: Int) { adminGrantFeature(did: $did, feature: $feature, source: $source, days: $days) { featureCode source validUntil } }", upload: false },
   adminMigrateStorage: { kind: 'mutation', document: "mutation AdminMigrateStorage($did: String!, $tier: Int!) { adminMigrateStorage(did: $did, tier: $tier) }", upload: false },
+  adminRecordSubscription: { kind: 'mutation', document: "mutation AdminRecordSubscription($did: String!, $plan: String!, $months: Int!, $paymentRef: String) { adminRecordSubscription(did: $did, plan: $plan, months: $months, paymentRef: $paymentRef) { id did plan status paidFrom paidUntil paymentRef active } }", upload: false },
   adminRevokeSessions: { kind: 'mutation', document: "mutation AdminRevokeSessions($did: String!, $reason: String) { adminRevokeSessions(did: $did, reason: $reason) }", upload: false },
   adminSecurityEvents: { kind: 'query', document: "query AdminSecurityEvents($did: String, $limit: Int) { adminSecurityEvents(did: $did, limit: $limit) { id did accessKeyId eventType severity ip details actionTaken createdAt } }", upload: false },
   adminSetAccountStatus: { kind: 'mutation', document: "mutation AdminSetAccountStatus($did: String!, $status: String!, $reason: String) { adminSetAccountStatus(did: $did, status: $status, reason: $reason) { did status } }", upload: false },
   adminSetPlan: { kind: 'mutation', document: "mutation AdminSetPlan($did: String!, $plan: String!) { adminSetPlan(did: $did, plan: $plan) { did plan role storage } }", upload: false },
-  approveFollowRequest: { kind: 'mutation', document: "mutation ApproveFollowRequest($did: String!) { approveFollowRequest(did: $did) { followerDid followStatus dismissed followedAt } }", upload: false },
-  approveMember: { kind: 'mutation', document: "mutation ApproveMember($circleId: String!, $memberDid: String!) { approveMember(circleId: $circleId, memberDid: $memberDid) { circleId memberDid role status joinMethod invitedBy joinedAt } }", upload: false },
+  approveFollowRequest: { kind: 'mutation', document: "mutation ApproveFollowRequest($did: String!) { approveFollowRequest(did: $did) { followerDid followerName followerNickname followStatus dismissed followedAt } }", upload: false },
+  approveMember: { kind: 'mutation', document: "mutation ApproveMember($circleId: String!, $memberDid: String!) { approveMember(circleId: $circleId, memberDid: $memberDid) { circleId memberDid memberName memberNickname role status joinMethod invitedBy joinedAt } }", upload: false },
   archiveCalendar: { kind: 'mutation', document: "mutation ArchiveCalendar($calendarId: String!) { archiveCalendar(calendarId: $calendarId) }", upload: false },
   blobDownloadUrl: { kind: 'query', document: "query BlobDownloadUrl($hash: String!, $space: String, $ownerDid: String, $expiresIn: Int) { blobDownloadUrl(hash: $hash, space: $space, ownerDid: $ownerDid, expiresIn: $expiresIn) { url expiresIn } }", upload: false },
-  calendar: { kind: 'query', document: "query Calendar($calendarId: String!) { calendar(calendarId: $calendarId) { calendarId ownerDid name calendarType color timezone region isDefault myRole status } }", upload: false },
-  calendarEvent: { kind: 'query', document: "query CalendarEvent($calendarId: String!, $eventId: String!) { calendarEvent(calendarId: $calendarId, eventId: $eventId) { kind eventId calendarId ownerDid createdBy title description location notes myNote color category allDay assignedTo attachments { cas name } reminders recurrence { freq interval byDay count until exdates } isRecurring startsAt endsAt occurrenceStart occurrenceEnd utcOffsetMin status myRole editedBy holidayKind region } }", upload: false },
-  calendarEvents: { kind: 'query', document: "query CalendarEvents($calendarId: String!, $from: String!, $to: String!) { calendarEvents(calendarId: $calendarId, from: $from, to: $to) { kind eventId calendarId ownerDid createdBy title description location notes myNote color category allDay assignedTo attachments { cas name } reminders recurrence { freq interval byDay count until exdates } isRecurring startsAt endsAt occurrenceStart occurrenceEnd utcOffsetMin status myRole editedBy holidayKind region } }", upload: false },
+  calendar: { kind: 'query', document: "query Calendar($calendarId: String!) { calendar(calendarId: $calendarId) { calendarId ownerDid ownerName name calendarType color timezone region isDefault myRole status } }", upload: false },
+  calendarEvent: { kind: 'query', document: "query CalendarEvent($calendarId: String!, $eventId: String!) { calendarEvent(calendarId: $calendarId, eventId: $eventId) { kind eventId calendarId ownerDid ownerName createdBy title description location notes myNote color category scheduleType allDay assignedTo attachments { cas name } reminders recurrence { freq interval byDay count until exdates } isRecurring startsAt endsAt occurrenceStart occurrenceEnd utcOffsetMin status myRole editedBy holidayKind region } }", upload: false },
+  calendarEvents: { kind: 'query', document: "query CalendarEvents($calendarId: String!, $from: String!, $to: String!) { calendarEvents(calendarId: $calendarId, from: $from, to: $to) { kind eventId calendarId ownerDid ownerName createdBy title description location notes myNote color category scheduleType allDay assignedTo attachments { cas name } reminders recurrence { freq interval byDay count until exdates } isRecurring startsAt endsAt occurrenceStart occurrenceEnd utcOffsetMin status myRole editedBy holidayKind region } }", upload: false },
   calendarShares: { kind: 'query', document: "query CalendarShares($calendarId: String!) { calendarShares(calendarId: $calendarId) { calendarId targetType target role sharedBy status } }", upload: false },
   calendarUpdated: { kind: 'subscription', document: "subscription CalendarUpdated($calendarId: String!) { calendarUpdated(calendarId: $calendarId) { calendarId event eventId actorDid at } }", upload: false },
   cancelEvent: { kind: 'mutation', document: "mutation CancelEvent($calendarId: String!, $eventId: String!) { cancelEvent(calendarId: $calendarId, eventId: $eventId) }", upload: false },
-  cancelFollowRequest: { kind: 'mutation', document: "mutation CancelFollowRequest($did: String!) { cancelFollowRequest(did: $did) { targetDid nickname followStatus followedAt } }", upload: false },
+  cancelFollowRequest: { kind: 'mutation', document: "mutation CancelFollowRequest($did: String!) { cancelFollowRequest(did: $did) { targetDid targetName nickname followStatus followedAt } }", upload: false },
   casMeta: { kind: 'query', document: "query CasMeta($ownerDid: String) { casMeta(ownerDid: $ownerDid) { id hash casUri uri uriType space spaces did refCount sizeBytes createdAt updatedAt } }", upload: false },
   changeMyPlan: { kind: 'mutation', document: "mutation ChangeMyPlan($plan: String!) { changeMyPlan(plan: $plan) { did plan role storage } }", upload: false },
   chatLimits: { kind: 'query', document: "query ChatLimits { chatLimits { plan groupMembers groupAudience imageMb audioMb videoMb documentMb } }", upload: false },
-  circle: { kind: 'query', document: "query Circle($circleId: String!) { circle(circleId: $circleId) { circleId ownerDid name visibility memberCount audienceCount followerCount inviteCode joinApprovalRequired maxMembers allowAudience maxAudience status myRole myStatus } }", upload: false },
+  circle: { kind: 'query', document: "query Circle($circleId: String!) { circle(circleId: $circleId) { circleId ownerDid ownerName name visibility memberCount audienceCount followerCount inviteCode joinApprovalRequired maxMembers allowAudience maxAudience status myRole myStatus } }", upload: false },
   circleEvent: { kind: 'subscription', document: "subscription CircleEvent($circleId: String!) { circleEvent(circleId: $circleId) { circleId event actorDid memberDid messageId role at } }", upload: false },
   circleInviteLinks: { kind: 'query', document: "query CircleInviteLinks($circleId: String!) { circleInviteLinks(circleId: $circleId) { code url circleId expiresAt maxUses uses asAudience status createdBy createdAt } }", upload: false },
   circleInvitePreview: { kind: 'query', document: "query CircleInvitePreview($code: String!) { circleInvitePreview(code: $code) { code circleId name visibility memberCount audienceCount joinApprovalRequired asAudience expiresAt ownerName } }", upload: false },
-  circleMembers: { kind: 'query', document: "query CircleMembers($circleId: String!) { circleMembers(circleId: $circleId) { circleId memberDid role status joinMethod invitedBy joinedAt } }", upload: false },
-  circleMessages: { kind: 'query', document: "query CircleMessages($circleId: String!, $before: String, $limit: Int) { circleMessages(circleId: $circleId, before: $before, limit: $limit) { id threadKey direction activityType category actorDid content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did emoji at } originDevice } }", upload: false },
+  circleMembers: { kind: 'query', document: "query CircleMembers($circleId: String!) { circleMembers(circleId: $circleId) { circleId memberDid memberName memberNickname role status joinMethod invitedBy joinedAt } }", upload: false },
+  circleMessages: { kind: 'query', document: "query CircleMessages($circleId: String!, $before: String, $limit: Int) { circleMessages(circleId: $circleId, before: $before, limit: $limit) { id threadKey direction activityType category actorDid actorName actorNickname content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did reactorName emoji at } originDevice forwarded forwardedFrom cardDid cardNickname cardName inviteCode inviteCircleId inviteCircleName inviteMemberCount inviteUrl } }", upload: false },
   circlePins: { kind: 'query', document: "query CirclePins($circleId: String!) { circlePins(circleId: $circleId) { circleId messageId pinnedBy pinnedAt status } }", upload: false },
   circleTyping: { kind: 'mutation', document: "mutation CircleTyping($circleId: String!) { circleTyping(circleId: $circleId) }", upload: false },
-  classifyContact: { kind: 'mutation', document: "mutation ClassifyContact($did: String!, $contactType: String!) { classifyContact(did: $did, contactType: $contactType) { contactDid nickname displayName source contactType status addedAt } }", upload: false },
+  classifyContact: { kind: 'mutation', document: "mutation ClassifyContact($did: String!, $contactType: String!) { classifyContact(did: $did, contactType: $contactType) { contactDid nickname displayName source contactType labels status addedAt } }", upload: false },
   commonsCasStatus: { kind: 'query', document: "query CommonsCasStatus { commonsCasStatus }", upload: false },
   commonsFiles: { kind: 'query', document: "query CommonsFiles($limit: Int, $before: Int) { commonsFiles(limit: $limit, before: $before) { id name mimeType sizeBytes contentCas createdAt ownerDid ownerName } }", upload: false },
   completeRegistration: { kind: 'mutation', document: "mutation CompleteRegistration($nickname: String) { completeRegistration(nickname: $nickname) { status did gid database storagePath plan profile { did email nickname displayName bio avatarCid createdAt updatedAt } } }", upload: false },
-  contact: { kind: 'query', document: "query Contact($did: String!) { contact(did: $did) { contactDid nickname displayName source contactType status addedAt } }", upload: false },
-  contacts: { kind: 'query', document: "query Contacts($contactType: String) { contacts(contactType: $contactType) { contactDid nickname displayName source contactType status addedAt } }", upload: false },
-  contactSuggestions: { kind: 'query', document: "query ContactSuggestions { contactSuggestions { followerDid followStatus dismissed followedAt } }", upload: false },
+  contact: { kind: 'query', document: "query Contact($did: String!) { contact(did: $did) { contactDid nickname displayName source contactType labels status addedAt } }", upload: false },
+  contacts: { kind: 'query', document: "query Contacts($contactType: String, $label: String) { contacts(contactType: $contactType, label: $label) { contactDid nickname displayName source contactType labels status addedAt } }", upload: false },
+  contactSuggestions: { kind: 'query', document: "query ContactSuggestions { contactSuggestions { followerDid followerName followerNickname followStatus dismissed followedAt } }", upload: false },
   contactTypes: { kind: 'query', document: "query ContactTypes { contactTypes { name description isSystem } }", upload: false },
-  conversation: { kind: 'query', document: "query Conversation($withDid: String!, $before: String, $limit: Int) { conversation(withDid: $withDid, before: $before, limit: $limit) { id threadKey direction activityType category actorDid content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did emoji at } originDevice } }", upload: false },
+  conversation: { kind: 'query', document: "query Conversation($withDid: String!, $before: String, $limit: Int) { conversation(withDid: $withDid, before: $before, limit: $limit) { id threadKey direction activityType category actorDid actorName actorNickname content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did reactorName emoji at } originDevice forwarded forwardedFrom cardDid cardNickname cardName inviteCode inviteCircleId inviteCircleName inviteMemberCount inviteUrl } }", upload: false },
   createAccessKey: { kind: 'mutation', document: "mutation CreateAccessKey($name: String!, $scopes: [String!]!, $days: Int, $allowedIps: [String!]) { createAccessKey(name: $name, scopes: $scopes, days: $days, allowedIps: $allowedIps) { key accessKey { id name keyPrefix scopes allowedIps expiresAt lastUsedAt lastUsedIp revokedAt createdAt } } }", upload: false },
-  createCalendar: { kind: 'mutation', document: "mutation CreateCalendar($name: String!, $calendarType: String, $color: String, $timezone: String, $region: String) { createCalendar(name: $name, calendarType: $calendarType, color: $color, timezone: $timezone, region: $region) { calendarId ownerDid name calendarType color timezone region isDefault myRole status } }", upload: false },
-  createCircle: { kind: 'mutation', document: "mutation CreateCircle($name: String!, $visibility: String, $joinApprovalRequired: Boolean, $maxMembers: Int, $allowAudience: Boolean, $maxAudience: Int) { createCircle(name: $name, visibility: $visibility, joinApprovalRequired: $joinApprovalRequired, maxMembers: $maxMembers, allowAudience: $allowAudience, maxAudience: $maxAudience) { circleId ownerDid name visibility memberCount audienceCount followerCount inviteCode joinApprovalRequired maxMembers allowAudience maxAudience status myRole myStatus } }", upload: false },
+  createCalendar: { kind: 'mutation', document: "mutation CreateCalendar($name: String!, $calendarType: String, $color: String, $timezone: String, $region: String) { createCalendar(name: $name, calendarType: $calendarType, color: $color, timezone: $timezone, region: $region) { calendarId ownerDid ownerName name calendarType color timezone region isDefault myRole status } }", upload: false },
+  createCircle: { kind: 'mutation', document: "mutation CreateCircle($name: String!, $visibility: String, $joinApprovalRequired: Boolean, $maxMembers: Int, $allowAudience: Boolean, $maxAudience: Int) { createCircle(name: $name, visibility: $visibility, joinApprovalRequired: $joinApprovalRequired, maxMembers: $maxMembers, allowAudience: $allowAudience, maxAudience: $maxAudience) { circleId ownerDid ownerName name visibility memberCount audienceCount followerCount inviteCode joinApprovalRequired maxMembers allowAudience maxAudience status myRole myStatus } }", upload: false },
   createCircleInviteLink: { kind: 'mutation', document: "mutation CreateCircleInviteLink($circleId: String!, $expiresInHours: Int, $maxUses: Int, $asAudience: Boolean) { createCircleInviteLink(circleId: $circleId, expiresInHours: $expiresInHours, maxUses: $maxUses, asAudience: $asAudience) { code url circleId expiresAt maxUses uses asAudience status createdBy createdAt } }", upload: false },
   createContactType: { kind: 'mutation', document: "mutation CreateContactType($name: String!, $description: String) { createContactType(name: $name, description: $description) { name description isSystem } }", upload: false },
-  createEvent: { kind: 'mutation', document: "mutation CreateEvent($calendarId: String!, $input: CalendarEventInput!) { createEvent(calendarId: $calendarId, input: $input) { kind eventId calendarId ownerDid createdBy title description location notes myNote color category allDay assignedTo attachments { cas name } reminders recurrence { freq interval byDay count until exdates } isRecurring startsAt endsAt occurrenceStart occurrenceEnd utcOffsetMin status myRole editedBy holidayKind region } }", upload: false },
+  createEvent: { kind: 'mutation', document: "mutation CreateEvent($calendarId: String!, $input: CalendarEventInput!) { createEvent(calendarId: $calendarId, input: $input) { kind eventId calendarId ownerDid ownerName createdBy title description location notes myNote color category scheduleType allDay assignedTo attachments { cas name } reminders recurrence { freq interval byDay count until exdates } isRecurring startsAt endsAt occurrenceStart occurrenceEnd utcOffsetMin status myRole editedBy holidayKind region } }", upload: false },
   createFileShareLink: { kind: 'mutation', document: "mutation CreateFileShareLink($fileId: String!, $space: String, $audience: String, $audienceRef: String, $expiresInHours: Int, $maxDownloads: Int) { createFileShareLink(fileId: $fileId, space: $space, audience: $audience, audienceRef: $audienceRef, expiresInHours: $expiresInHours, maxDownloads: $maxDownloads) { id token url tokenPrefix fileId fileName fileSpace audience audienceRef expiresAt maxDownloads downloads status createdAt } }", upload: false },
   createProfile: { kind: 'mutation', document: "mutation CreateProfile($nickname: String, $displayName: String, $bio: String, $avatarCid: String) { createProfile(nickname: $nickname, displayName: $displayName, bio: $bio, avatarCid: $avatarCid) { did email nickname displayName bio avatarCid createdAt updatedAt } }", upload: false },
   deleteCircle: { kind: 'mutation', document: "mutation DeleteCircle($circleId: String!) { deleteCircle(circleId: $circleId) { circleId memberDid status } }", upload: false },
   deleteCircleMessage: { kind: 'mutation', document: "mutation DeleteCircleMessage($circleId: String!, $messageId: String!) { deleteCircleMessage(circleId: $circleId, messageId: $messageId) { id threadKey status } }", upload: false },
   deleteMessage: { kind: 'mutation', document: "mutation DeleteMessage($threadKey: String!, $id: String!, $forEveryone: Boolean) { deleteMessage(threadKey: $threadKey, id: $id, forEveryone: $forEveryone) { id threadKey status } }", upload: false },
-  denyFollowRequest: { kind: 'mutation', document: "mutation DenyFollowRequest($did: String!) { denyFollowRequest(did: $did) { followerDid followStatus dismissed followedAt } }", upload: false },
+  denyFollowRequest: { kind: 'mutation', document: "mutation DenyFollowRequest($did: String!) { denyFollowRequest(did: $did) { followerDid followerName followerNickname followStatus dismissed followedAt } }", upload: false },
   denyMember: { kind: 'mutation', document: "mutation DenyMember($circleId: String!, $memberDid: String!) { denyMember(circleId: $circleId, memberDid: $memberDid) { circleId memberDid status } }", upload: false },
-  discoverCircles: { kind: 'query', document: "query DiscoverCircles($limit: Int) { discoverCircles(limit: $limit) { circleId ownerDid name } }", upload: false },
-  dismissSuggestion: { kind: 'mutation', document: "mutation DismissSuggestion($did: String!) { dismissSuggestion(did: $did) { followerDid followStatus dismissed followedAt } }", upload: false },
-  eventInvites: { kind: 'query', document: "query EventInvites($calendarId: String!, $eventId: String!) { eventInvites(calendarId: $calendarId, eventId: $eventId) { calendarId eventId inviteeDid rsvp invitedBy invitedAt respondedAt } }", upload: false },
+  discoverCircles: { kind: 'query', document: "query DiscoverCircles($limit: Int) { discoverCircles(limit: $limit) { circleId ownerDid ownerName name } }", upload: false },
+  dismissSuggestion: { kind: 'mutation', document: "mutation DismissSuggestion($did: String!) { dismissSuggestion(did: $did) { followerDid followerName followerNickname followStatus dismissed followedAt } }", upload: false },
+  eventInvites: { kind: 'query', document: "query EventInvites($calendarId: String!, $eventId: String!) { eventInvites(calendarId: $calendarId, eventId: $eventId) { calendarId eventId inviteeDid inviteeName inviteeNickname rsvp invitedBy invitedAt respondedAt } }", upload: false },
+  exportContacts: { kind: 'query', document: "query ExportContacts($label: String) { exportContacts(label: $label) }", upload: false },
   files: { kind: 'query', document: "query Files($space: String, $ownerDid: String) { files(space: $space, ownerDid: $ownerDid) { id name mimeType sizeBytes contentCas space createdAt ownerDid } }", upload: false },
   followCircle: { kind: 'mutation', document: "mutation FollowCircle($circleId: String!) { followCircle(circleId: $circleId) { circleId memberDid status } }", upload: false },
-  followers: { kind: 'query', document: "query Followers { followers { followerDid followStatus dismissed followedAt } }", upload: false },
-  following: { kind: 'query', document: "query Following { following { targetDid nickname followStatus followedAt } }", upload: false },
-  followRequests: { kind: 'query', document: "query FollowRequests { followRequests { followerDid followStatus dismissed followedAt } }", upload: false },
-  followUser: { kind: 'mutation', document: "mutation FollowUser($did: String!) { followUser(did: $did) { targetDid nickname followStatus followedAt } }", upload: false },
-  holidays: { kind: 'query', document: "query Holidays($region: String!, $from: String!, $to: String!) { holidays(region: $region, from: $from, to: $to) { kind eventId calendarId ownerDid createdBy title description location notes myNote color category allDay assignedTo attachments { cas name } reminders recurrence { freq interval byDay count until exdates } isRecurring startsAt endsAt occurrenceStart occurrenceEnd utcOffsetMin status myRole editedBy holidayKind region } }", upload: false },
-  inbox: { kind: 'query', document: "query Inbox($threadKey: String!, $before: String, $limit: Int) { inbox(threadKey: $threadKey, before: $before, limit: $limit) { id threadKey direction activityType category actorDid content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did emoji at } originDevice } }", upload: false },
-  inviteToEvent: { kind: 'mutation', document: "mutation InviteToEvent($calendarId: String!, $eventId: String!, $userDids: [String!]!) { inviteToEvent(calendarId: $calendarId, eventId: $eventId, userDids: $userDids) { calendarId eventId inviteeDid rsvp invitedBy invitedAt respondedAt } }", upload: false },
+  followers: { kind: 'query', document: "query Followers { followers { followerDid followerName followerNickname followStatus dismissed followedAt } }", upload: false },
+  following: { kind: 'query', document: "query Following { following { targetDid targetName nickname followStatus followedAt } }", upload: false },
+  followRequests: { kind: 'query', document: "query FollowRequests { followRequests { followerDid followerName followerNickname followStatus dismissed followedAt } }", upload: false },
+  followUser: { kind: 'mutation', document: "mutation FollowUser($did: String!) { followUser(did: $did) { targetDid targetName nickname followStatus followedAt } }", upload: false },
+  forwardMessage: { kind: 'mutation', document: "mutation ForwardMessage($threadKey: String!, $msgId: String!, $toDid: String, $circleId: String) { forwardMessage(threadKey: $threadKey, msgId: $msgId, toDid: $toDid, circleId: $circleId) { id threadKey direction activityType category actorDid actorName actorNickname content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did reactorName emoji at } originDevice forwarded forwardedFrom cardDid cardNickname cardName inviteCode inviteCircleId inviteCircleName inviteMemberCount inviteUrl } }", upload: false },
+  holidays: { kind: 'query', document: "query Holidays($region: String!, $from: String!, $to: String!) { holidays(region: $region, from: $from, to: $to) { kind eventId calendarId ownerDid ownerName createdBy title description location notes myNote color category scheduleType allDay assignedTo attachments { cas name } reminders recurrence { freq interval byDay count until exdates } isRecurring startsAt endsAt occurrenceStart occurrenceEnd utcOffsetMin status myRole editedBy holidayKind region } }", upload: false },
+  importContacts: { kind: 'mutation', document: "mutation ImportContacts($vcard: String!, $label: String) { importContacts(vcard: $vcard, label: $label) { added already notFound } }", upload: false },
+  inbox: { kind: 'query', document: "query Inbox($threadKey: String!, $before: String, $limit: Int) { inbox(threadKey: $threadKey, before: $before, limit: $limit) { id threadKey direction activityType category actorDid actorName actorNickname content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did reactorName emoji at } originDevice forwarded forwardedFrom cardDid cardNickname cardName inviteCode inviteCircleId inviteCircleName inviteMemberCount inviteUrl } }", upload: false },
+  inviteToEvent: { kind: 'mutation', document: "mutation InviteToEvent($calendarId: String!, $eventId: String!, $userDids: [String!]!) { inviteToEvent(calendarId: $calendarId, eventId: $eventId, userDids: $userDids) { calendarId eventId inviteeDid inviteeName inviteeNickname rsvp invitedBy invitedAt respondedAt } }", upload: false },
   joinCircle: { kind: 'mutation', document: "mutation JoinCircle($inviteCode: String!, $asAudience: Boolean) { joinCircle(inviteCode: $inviteCode, asAudience: $asAudience) { circleId status role } }", upload: false },
   leaveCircle: { kind: 'mutation', document: "mutation LeaveCircle($circleId: String!) { leaveCircle(circleId: $circleId) { circleId memberDid status } }", upload: false },
   lookupUser: { kind: 'query', document: "query LookupUser($nickname: String!) { lookupUser(nickname: $nickname) { did nickname displayName avatarCid } }", upload: false },
   markAllRead: { kind: 'mutation', document: "mutation MarkAllRead { markAllRead }", upload: false },
   markNotificationsRead: { kind: 'mutation', document: "mutation MarkNotificationsRead { markNotificationsRead }", upload: false },
-  markThreadRead: { kind: 'mutation', document: "mutation MarkThreadRead($threadKey: String!) { markThreadRead(threadKey: $threadKey) { threadKey kind peerDid circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
-  message: { kind: 'query', document: "query Message($threadKey: String!, $id: String!) { message(threadKey: $threadKey, id: $id) { id threadKey direction activityType category actorDid content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did emoji at } originDevice } }", upload: false },
+  markThreadRead: { kind: 'mutation', document: "mutation MarkThreadRead($threadKey: String!) { markThreadRead(threadKey: $threadKey) { threadKey kind peerDid peerName peerNickname circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
+  message: { kind: 'query', document: "query Message($threadKey: String!, $id: String!) { message(threadKey: $threadKey, id: $id) { id threadKey direction activityType category actorDid actorName actorNickname content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did reactorName emoji at } originDevice forwarded forwardedFrom cardDid cardNickname cardName inviteCode inviteCircleId inviteCircleName inviteMemberCount inviteUrl } }", upload: false },
   messageBlobUrl: { kind: 'query', document: "query MessageBlobUrl($threadKey: String!, $id: String!, $expiresIn: Int) { messageBlobUrl(threadKey: $threadKey, id: $id, expiresIn: $expiresIn) { url expiresIn } }", upload: false },
-  muteMember: { kind: 'mutation', document: "mutation MuteMember($circleId: String!, $memberDid: String!) { muteMember(circleId: $circleId, memberDid: $memberDid) { circleId memberDid role status joinMethod invitedBy joinedAt } }", upload: false },
-  muteThread: { kind: 'mutation', document: "mutation MuteThread($threadKey: String!, $minutes: Int) { muteThread(threadKey: $threadKey, minutes: $minutes) { threadKey kind peerDid circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
+  muteMember: { kind: 'mutation', document: "mutation MuteMember($circleId: String!, $memberDid: String!) { muteMember(circleId: $circleId, memberDid: $memberDid) { circleId memberDid memberName memberNickname role status joinMethod invitedBy joinedAt } }", upload: false },
+  muteThread: { kind: 'mutation', document: "mutation MuteThread($threadKey: String!, $minutes: Int) { muteThread(threadKey: $threadKey, minutes: $minutes) { threadKey kind peerDid peerName peerNickname circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
   myAccess: { kind: 'query', document: "query MyAccess { myAccess { did status plan roles scopes features storage { tier bucket basePath status } sessionPolicy { maxSessionSeconds idleTimeoutSeconds maxDevices maxKeyDays } quotaBytes usedBytes usedPercent authMethod } }", upload: false },
   myAccessKeys: { kind: 'query', document: "query MyAccessKeys { myAccessKeys { id name keyPrefix scopes allowedIps expiresAt lastUsedAt lastUsedIp revokedAt createdAt } }", upload: false },
-  myAgenda: { kind: 'query', document: "query MyAgenda($from: String!, $to: String!, $calendarIds: [String]) { myAgenda(from: $from, to: $to, calendarIds: $calendarIds) { kind eventId calendarId ownerDid createdBy title description location notes myNote color category allDay assignedTo attachments { cas name } reminders recurrence { freq interval byDay count until exdates } isRecurring startsAt endsAt occurrenceStart occurrenceEnd utcOffsetMin status myRole editedBy holidayKind region } }", upload: false },
-  myCalendars: { kind: 'query', document: "query MyCalendars { myCalendars { calendarId ownerDid name calendarType color timezone region isDefault myRole status } }", upload: false },
+  myAgenda: { kind: 'query', document: "query MyAgenda($from: String!, $to: String!, $calendarIds: [String]) { myAgenda(from: $from, to: $to, calendarIds: $calendarIds) { kind eventId calendarId ownerDid ownerName createdBy title description location notes myNote color category scheduleType allDay assignedTo attachments { cas name } reminders recurrence { freq interval byDay count until exdates } isRecurring startsAt endsAt occurrenceStart occurrenceEnd utcOffsetMin status myRole editedBy holidayKind region } }", upload: false },
+  myCalendars: { kind: 'query', document: "query MyCalendars { myCalendars { calendarId ownerDid ownerName name calendarType color timezone region isDefault myRole status } }", upload: false },
   myCatalogue: { kind: 'query', document: "query MyCatalogue { myCatalogue { uuid did name privateCount publicCount businessCount privateUrl publicUrl businessUrl context familyShareCount publicShareCount familyShareUrl publicShareUrl createdAt updatedAt } }", upload: false },
   myChatPrivacy: { kind: 'query', document: "query MyChatPrivacy { myChatPrivacy { lastSeen online readReceipts } }", upload: false },
-  myCircles: { kind: 'query', document: "query MyCircles { myCircles { circleId ownerDid name visibility memberCount audienceCount followerCount inviteCode joinApprovalRequired maxMembers allowAudience maxAudience status myRole myStatus } }", upload: false },
+  myCircles: { kind: 'query', document: "query MyCircles { myCircles { circleId ownerDid ownerName name visibility memberCount audienceCount followerCount inviteCode joinApprovalRequired maxMembers allowAudience maxAudience status myRole myStatus } }", upload: false },
   myDevices: { kind: 'query', document: "query MyDevices { myDevices { deviceId platform name lastAckMsgId lastSeenAt createdAt } }", upload: false },
   myFileShareLinks: { kind: 'query', document: "query MyFileShareLinks { myFileShareLinks { id token url tokenPrefix fileId fileName fileSpace audience audienceRef expiresAt maxDownloads downloads status createdAt } }", upload: false },
   mySessions: { kind: 'query', document: "query MySessions { mySessions { sid device ip userAgent authTime lastSeenAt current } }", upload: false },
-  notificationReceived: { kind: 'subscription', document: "subscription NotificationReceived { notificationReceived { id threadKey direction activityType category actorDid content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did emoji at } originDevice } }", upload: false },
-  notifications: { kind: 'query', document: "query Notifications($category: String, $unreadOnly: Boolean, $before: String, $limit: Int) { notifications(category: $category, unreadOnly: $unreadOnly, before: $before, limit: $limit) { id threadKey direction activityType category actorDid content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did emoji at } originDevice } }", upload: false },
+  myStorage: { kind: 'query', document: "query MyStorage { myStorage { plan quotaBytes usedBytes freeBytes usedPercent privateFiles publicFiles businessFiles upgradePlans } }", upload: false },
+  mySubscriptions: { kind: 'query', document: "query MySubscriptions { mySubscriptions { id did plan status paidFrom paidUntil paymentRef active } }", upload: false },
+  notificationReceived: { kind: 'subscription', document: "subscription NotificationReceived { notificationReceived { id threadKey direction activityType category actorDid actorName actorNickname content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did reactorName emoji at } originDevice forwarded forwardedFrom cardDid cardNickname cardName inviteCode inviteCircleId inviteCircleName inviteMemberCount inviteUrl } }", upload: false },
+  notifications: { kind: 'query', document: "query Notifications($category: String, $unreadOnly: Boolean, $before: String, $limit: Int) { notifications(category: $category, unreadOnly: $unreadOnly, before: $before, limit: $limit) { id threadKey direction activityType category actorDid actorName actorNickname content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did reactorName emoji at } originDevice forwarded forwardedFrom cardDid cardNickname cardName inviteCode inviteCircleId inviteCircleName inviteMemberCount inviteUrl } }", upload: false },
   notificationSettings: { kind: 'query', document: "query NotificationSettings { notificationSettings { message circleMessage file circle follow } }", upload: false },
-  outbox: { kind: 'query', document: "query Outbox($threadKey: String!, $before: String, $limit: Int) { outbox(threadKey: $threadKey, before: $before, limit: $limit) { id threadKey direction activityType category actorDid content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did emoji at } originDevice } }", upload: false },
-  pendingMembers: { kind: 'query', document: "query PendingMembers($circleId: String!) { pendingMembers(circleId: $circleId) { circleId memberDid role status joinMethod invitedBy joinedAt } }", upload: false },
-  pendingMessages: { kind: 'query', document: "query PendingMessages($deviceId: String!, $limit: Int) { pendingMessages(deviceId: $deviceId, limit: $limit) { id threadKey direction activityType category actorDid content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did emoji at } originDevice } }", upload: false },
-  pinChat: { kind: 'mutation', document: "mutation PinChat($threadKey: String!) { pinChat(threadKey: $threadKey) { threadKey kind peerDid circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
-  pinChatMessage: { kind: 'mutation', document: "mutation PinChatMessage($threadKey: String!, $id: String!) { pinChatMessage(threadKey: $threadKey, id: $id) { threadKey kind peerDid circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
+  outbox: { kind: 'query', document: "query Outbox($threadKey: String!, $before: String, $limit: Int) { outbox(threadKey: $threadKey, before: $before, limit: $limit) { id threadKey direction activityType category actorDid actorName actorNickname content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did reactorName emoji at } originDevice forwarded forwardedFrom cardDid cardNickname cardName inviteCode inviteCircleId inviteCircleName inviteMemberCount inviteUrl } }", upload: false },
+  pendingMembers: { kind: 'query', document: "query PendingMembers($circleId: String!) { pendingMembers(circleId: $circleId) { circleId memberDid memberName memberNickname role status joinMethod invitedBy joinedAt } }", upload: false },
+  pendingMessages: { kind: 'query', document: "query PendingMessages($deviceId: String!, $limit: Int) { pendingMessages(deviceId: $deviceId, limit: $limit) { id threadKey direction activityType category actorDid actorName actorNickname content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did reactorName emoji at } originDevice forwarded forwardedFrom cardDid cardNickname cardName inviteCode inviteCircleId inviteCircleName inviteMemberCount inviteUrl } }", upload: false },
+  pinChat: { kind: 'mutation', document: "mutation PinChat($threadKey: String!) { pinChat(threadKey: $threadKey) { threadKey kind peerDid peerName peerNickname circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
+  pinChatMessage: { kind: 'mutation', document: "mutation PinChatMessage($threadKey: String!, $id: String!) { pinChatMessage(threadKey: $threadKey, id: $id) { threadKey kind peerDid peerName peerNickname circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
   pinMessage: { kind: 'mutation', document: "mutation PinMessage($circleId: String!, $messageId: String!) { pinMessage(circleId: $circleId, messageId: $messageId) { circleId messageId pinnedBy pinnedAt status } }", upload: false },
-  presence: { kind: 'query', document: "query Presence($dids: [String!]!) { presence(dids: $dids) { did online devices visible lastSeenAt } }", upload: false },
-  presenceChanged: { kind: 'subscription', document: "subscription PresenceChanged($did: String!) { presenceChanged(did: $did) { did online devices visible lastSeenAt } }", upload: false },
+  presence: { kind: 'query', document: "query Presence($dids: [String!]!) { presence(dids: $dids) { did userName online devices visible lastSeenAt } }", upload: false },
+  presenceChanged: { kind: 'subscription', document: "subscription PresenceChanged($did: String!) { presenceChanged(did: $did) { did userName online devices visible lastSeenAt } }", upload: false },
   profile: { kind: 'query', document: "query Profile { profile { did email nickname displayName bio avatarCid createdAt updatedAt } }", upload: false },
   reactToMessage: { kind: 'mutation', document: "mutation ReactToMessage($threadKey: String!, $id: String!, $emoji: String!) { reactToMessage(threadKey: $threadKey, id: $id, emoji: $emoji) { id threadKey emoji } }", upload: false },
   registerDevice: { kind: 'mutation', document: "mutation RegisterDevice($deviceId: String!, $platform: String!, $name: String, $pushToken: String) { registerDevice(deviceId: $deviceId, platform: $platform, name: $name, pushToken: $pushToken) { deviceId platform name lastAckMsgId lastSeenAt createdAt } }", upload: false },
-  removeContact: { kind: 'mutation', document: "mutation RemoveContact($did: String!) { removeContact(did: $did) { contactDid nickname displayName source contactType status addedAt } }", upload: false },
+  removeContact: { kind: 'mutation', document: "mutation RemoveContact($did: String!) { removeContact(did: $did) { contactDid nickname displayName source contactType labels status addedAt } }", upload: false },
   removeDevice: { kind: 'mutation', document: "mutation RemoveDevice($deviceId: String!) { removeDevice(deviceId: $deviceId) }", upload: false },
-  removeFollower: { kind: 'mutation', document: "mutation RemoveFollower($did: String!) { removeFollower(did: $did) { followerDid followStatus dismissed followedAt } }", upload: false },
+  removeFollower: { kind: 'mutation', document: "mutation RemoveFollower($did: String!) { removeFollower(did: $did) { followerDid followerName followerNickname followStatus dismissed followedAt } }", upload: false },
   removeInvite: { kind: 'mutation', document: "mutation RemoveInvite($calendarId: String!, $eventId: String!, $userDid: String!) { removeInvite(calendarId: $calendarId, eventId: $eventId, userDid: $userDid) }", upload: false },
   removeMember: { kind: 'mutation', document: "mutation RemoveMember($circleId: String!, $memberDid: String!) { removeMember(circleId: $circleId, memberDid: $memberDid) { circleId memberDid status } }", upload: false },
   removeReaction: { kind: 'mutation', document: "mutation RemoveReaction($threadKey: String!, $id: String!) { removeReaction(threadKey: $threadKey, id: $id) { id threadKey emoji } }", upload: false },
@@ -750,37 +829,42 @@ export const OPERATIONS = {
   revokeMySession: { kind: 'mutation', document: "mutation RevokeMySession($sid: String!) { revokeMySession(sid: $sid) }", upload: false },
   rsvpEvent: { kind: 'mutation', document: "mutation RsvpEvent($calendarId: String!, $eventId: String!, $response: String!) { rsvpEvent(calendarId: $calendarId, eventId: $eventId, response: $response) }", upload: false },
   saveMessageToVault: { kind: 'mutation', document: "mutation SaveMessageToVault($threadKey: String!, $id: String!) { saveMessageToVault(threadKey: $threadKey, id: $id) { fileId contentCas } }", upload: false },
+  scheduleTypes: { kind: 'query', document: "query ScheduleTypes { scheduleTypes }", upload: false },
   searchUsers: { kind: 'query', document: "query SearchUsers($query: String, $limit: Int, $after: String) { searchUsers(query: $query, limit: $limit, after: $after) { did nickname displayName avatarCid isMe followStatus followsMe } }", upload: false },
-  sendCircleMessage: { kind: 'mutation', document: "mutation SendCircleMessage($circleId: String!, $content: String, $objectCas: String, $objectName: String, $objectMime: String, $clientId: String, $durationMs: Int, $voice: Boolean) { sendCircleMessage(circleId: $circleId, content: $content, objectCas: $objectCas, objectName: $objectName, objectMime: $objectMime, clientId: $clientId, durationMs: $durationMs, voice: $voice) { id threadKey direction activityType category actorDid content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did emoji at } originDevice } }", upload: false },
-  sendMessage: { kind: 'mutation', document: "mutation SendMessage($toDid: String!, $content: String, $objectCas: String, $objectName: String, $objectMime: String, $clientId: String, $durationMs: Int, $voice: Boolean) { sendMessage(toDid: $toDid, content: $content, objectCas: $objectCas, objectName: $objectName, objectMime: $objectMime, clientId: $clientId, durationMs: $durationMs, voice: $voice) { id threadKey direction activityType category actorDid content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did emoji at } originDevice } }", upload: false },
-  sentFollowRequests: { kind: 'query', document: "query SentFollowRequests { sentFollowRequests { targetDid nickname followStatus followedAt } }", upload: false },
+  sendCircleMessage: { kind: 'mutation', document: "mutation SendCircleMessage($circleId: String!, $content: String, $objectCas: String, $objectName: String, $objectMime: String, $clientId: String, $durationMs: Int, $voice: Boolean) { sendCircleMessage(circleId: $circleId, content: $content, objectCas: $objectCas, objectName: $objectName, objectMime: $objectMime, clientId: $clientId, durationMs: $durationMs, voice: $voice) { id threadKey direction activityType category actorDid actorName actorNickname content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did reactorName emoji at } originDevice forwarded forwardedFrom cardDid cardNickname cardName inviteCode inviteCircleId inviteCircleName inviteMemberCount inviteUrl } }", upload: false },
+  sendMessage: { kind: 'mutation', document: "mutation SendMessage($toDid: String!, $content: String, $objectCas: String, $objectName: String, $objectMime: String, $clientId: String, $durationMs: Int, $voice: Boolean) { sendMessage(toDid: $toDid, content: $content, objectCas: $objectCas, objectName: $objectName, objectMime: $objectMime, clientId: $clientId, durationMs: $durationMs, voice: $voice) { id threadKey direction activityType category actorDid actorName actorNickname content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did reactorName emoji at } originDevice forwarded forwardedFrom cardDid cardNickname cardName inviteCode inviteCircleId inviteCircleName inviteMemberCount inviteUrl } }", upload: false },
+  sentFollowRequests: { kind: 'query', document: "query SentFollowRequests { sentFollowRequests { targetDid targetName nickname followStatus followedAt } }", upload: false },
   setChatHistory: { kind: 'mutation', document: "mutation SetChatHistory($threadKey: String!, $keep: Boolean!) { setChatHistory(threadKey: $threadKey, keep: $keep) { threadKey keepHistory } }", upload: false },
   setChatPrivacy: { kind: 'mutation', document: "mutation SetChatPrivacy($lastSeen: String, $online: String, $readReceipts: Boolean) { setChatPrivacy(lastSeen: $lastSeen, online: $online, readReceipts: $readReceipts) { lastSeen online readReceipts } }", upload: false },
+  setContactLabels: { kind: 'mutation', document: "mutation SetContactLabels($did: String!, $labels: [String!]!) { setContactLabels(did: $did, labels: $labels) { contactDid nickname displayName source contactType labels status addedAt } }", upload: false },
+  setDefaultCalendar: { kind: 'mutation', document: "mutation SetDefaultCalendar($calendarId: String!) { setDefaultCalendar(calendarId: $calendarId) { calendarId ownerDid ownerName name calendarType color timezone region isDefault myRole status } }", upload: false },
   setPrivateNote: { kind: 'mutation', document: "mutation SetPrivateNote($calendarId: String!, $eventId: String!, $text: String!) { setPrivateNote(calendarId: $calendarId, eventId: $eventId, text: $text) }", upload: false },
   setTyping: { kind: 'mutation', document: "mutation SetTyping($toDid: String!, $typing: Boolean!) { setTyping(toDid: $toDid, typing: $typing) }", upload: false },
   shareCalendarWithCircle: { kind: 'mutation', document: "mutation ShareCalendarWithCircle($calendarId: String!, $circleId: String!, $role: String!) { shareCalendarWithCircle(calendarId: $calendarId, circleId: $circleId, role: $role) { calendarId targetType target role sharedBy status } }", upload: false },
   shareCalendarWithUser: { kind: 'mutation', document: "mutation ShareCalendarWithUser($calendarId: String!, $userDid: String!, $role: String!) { shareCalendarWithUser(calendarId: $calendarId, userDid: $userDid, role: $role) { calendarId targetType target role sharedBy status } }", upload: false },
+  shareCircleInvite: { kind: 'mutation', document: "mutation ShareCircleInvite($circleId: String!, $toDids: [String!], $groupIds: [String!], $expiresInHours: Int, $maxUses: Int) { shareCircleInvite(circleId: $circleId, toDids: $toDids, groupIds: $groupIds, expiresInHours: $expiresInHours, maxUses: $maxUses) { code url sent failed { target reason } } }", upload: false },
+  shareContact: { kind: 'mutation', document: "mutation ShareContact($toDid: String!, $contactDid: String!) { shareContact(toDid: $toDid, contactDid: $contactDid) { id threadKey direction activityType category actorDid actorName actorNickname content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did reactorName emoji at } originDevice forwarded forwardedFrom cardDid cardNickname cardName inviteCode inviteCircleId inviteCircleName inviteMemberCount inviteUrl } }", upload: false },
   sharedFile: { kind: 'query', document: "query SharedFile($token: String!) { sharedFile(token: $token) { fileName mimeType sizeBytes ownerDid ownerName expiresAt downloadsLeft } }", upload: false },
   sharedFileDownloadUrl: { kind: 'query', document: "query SharedFileDownloadUrl($token: String!) { sharedFileDownloadUrl(token: $token) { url expiresIn } }", upload: false },
-  shareFileToCircle: { kind: 'mutation', document: "mutation ShareFileToCircle($fileId: String!, $circleId: String!, $caption: String, $space: String) { shareFileToCircle(fileId: $fileId, circleId: $circleId, caption: $caption, space: $space) { id threadKey direction activityType category actorDid content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did emoji at } originDevice } }", upload: false },
+  shareFileToCircle: { kind: 'mutation', document: "mutation ShareFileToCircle($fileId: String!, $circleId: String!, $caption: String, $space: String) { shareFileToCircle(fileId: $fileId, circleId: $circleId, caption: $caption, space: $space) { id threadKey direction activityType category actorDid actorName actorNickname content text objectCas objectName objectMime circleId subjectDid clientId status savedFileId sentAt read silent mediaType objectSizeBytes durationMs voice reactions { did reactorName emoji at } originDevice forwarded forwardedFrom cardDid cardNickname cardName inviteCode inviteCircleId inviteCircleName inviteMemberCount inviteUrl } }", upload: false },
   shareFileToCommons: { kind: 'mutation', document: "mutation ShareFileToCommons($fileId: String!) { shareFileToCommons(fileId: $fileId) { fileId name contentCas space commons duplicate } }", upload: false },
   skipOccurrence: { kind: 'mutation', document: "mutation SkipOccurrence($calendarId: String!, $eventId: String!, $occurrenceStart: String!) { skipOccurrence(calendarId: $calendarId, eventId: $eventId, occurrenceStart: $occurrenceStart) }", upload: false },
   syncFileRecord: { kind: 'mutation', document: "mutation SyncFileRecord($input: FileRecordInput!) { syncFileRecord(input: $input) { fileId status commons } }", upload: false },
-  threads: { kind: 'query', document: "query Threads { threads { threadKey kind peerDid circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
-  transferOwnership: { kind: 'mutation', document: "mutation TransferOwnership($circleId: String!, $newOwnerDid: String!) { transferOwnership(circleId: $circleId, newOwnerDid: $newOwnerDid) { circleId ownerDid name visibility memberCount audienceCount followerCount inviteCode joinApprovalRequired maxMembers allowAudience maxAudience status myRole myStatus } }", upload: false },
-  typingReceived: { kind: 'subscription', document: "subscription TypingReceived { typingReceived { fromDid threadKey typing at } }", upload: false },
-  unfollowUser: { kind: 'mutation', document: "mutation UnfollowUser($did: String!) { unfollowUser(did: $did) { targetDid nickname followStatus followedAt } }", upload: false },
-  unmuteMember: { kind: 'mutation', document: "mutation UnmuteMember($circleId: String!, $memberDid: String!) { unmuteMember(circleId: $circleId, memberDid: $memberDid) { circleId memberDid role status joinMethod invitedBy joinedAt } }", upload: false },
-  unmuteThread: { kind: 'mutation', document: "mutation UnmuteThread($threadKey: String!) { unmuteThread(threadKey: $threadKey) { threadKey kind peerDid circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
-  unpinChat: { kind: 'mutation', document: "mutation UnpinChat($threadKey: String!) { unpinChat(threadKey: $threadKey) { threadKey kind peerDid circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
-  unpinChatMessage: { kind: 'mutation', document: "mutation UnpinChatMessage($threadKey: String!, $id: String!) { unpinChatMessage(threadKey: $threadKey, id: $id) { threadKey kind peerDid circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
+  threads: { kind: 'query', document: "query Threads($label: String) { threads(label: $label) { threadKey kind peerDid peerName peerNickname circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
+  transferOwnership: { kind: 'mutation', document: "mutation TransferOwnership($circleId: String!, $newOwnerDid: String!) { transferOwnership(circleId: $circleId, newOwnerDid: $newOwnerDid) { circleId ownerDid ownerName name visibility memberCount audienceCount followerCount inviteCode joinApprovalRequired maxMembers allowAudience maxAudience status myRole myStatus } }", upload: false },
+  typingReceived: { kind: 'subscription', document: "subscription TypingReceived { typingReceived { fromDid fromName threadKey typing at } }", upload: false },
+  unfollowUser: { kind: 'mutation', document: "mutation UnfollowUser($did: String!) { unfollowUser(did: $did) { targetDid targetName nickname followStatus followedAt } }", upload: false },
+  unmuteMember: { kind: 'mutation', document: "mutation UnmuteMember($circleId: String!, $memberDid: String!) { unmuteMember(circleId: $circleId, memberDid: $memberDid) { circleId memberDid memberName memberNickname role status joinMethod invitedBy joinedAt } }", upload: false },
+  unmuteThread: { kind: 'mutation', document: "mutation UnmuteThread($threadKey: String!) { unmuteThread(threadKey: $threadKey) { threadKey kind peerDid peerName peerNickname circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
+  unpinChat: { kind: 'mutation', document: "mutation UnpinChat($threadKey: String!) { unpinChat(threadKey: $threadKey) { threadKey kind peerDid peerName peerNickname circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
+  unpinChatMessage: { kind: 'mutation', document: "mutation UnpinChatMessage($threadKey: String!, $id: String!) { unpinChatMessage(threadKey: $threadKey, id: $id) { threadKey kind peerDid peerName peerNickname circleId title unreadCount lastMsgId lastPreview lastActorDid lastCategory lastAt lastReadId muted mutedUntil keepHistory peerDeliveredId peerReadId pinned pinnedAt pinnedMsgIds } }", upload: false },
   unpinMessage: { kind: 'mutation', document: "mutation UnpinMessage($circleId: String!, $messageId: String!) { unpinMessage(circleId: $circleId, messageId: $messageId) { circleId messageId pinnedBy pinnedAt status } }", upload: false },
   unreadCount: { kind: 'query', document: "query UnreadCount { unreadCount }", upload: false },
   unshareCalendar: { kind: 'mutation', document: "mutation UnshareCalendar($calendarId: String!, $userDid: String, $circleId: String) { unshareCalendar(calendarId: $calendarId, userDid: $userDid, circleId: $circleId) }", upload: false },
-  updateCalendar: { kind: 'mutation', document: "mutation UpdateCalendar($calendarId: String!, $name: String, $color: String, $timezone: String, $region: String) { updateCalendar(calendarId: $calendarId, name: $name, color: $color, timezone: $timezone, region: $region) { calendarId ownerDid name calendarType color timezone region isDefault myRole status } }", upload: false },
-  updateCircle: { kind: 'mutation', document: "mutation UpdateCircle($circleId: String!, $name: String, $visibility: String, $joinApprovalRequired: Boolean, $maxMembers: Int, $allowAudience: Boolean, $maxAudience: Int) { updateCircle(circleId: $circleId, name: $name, visibility: $visibility, joinApprovalRequired: $joinApprovalRequired, maxMembers: $maxMembers, allowAudience: $allowAudience, maxAudience: $maxAudience) { circleId ownerDid name visibility memberCount audienceCount followerCount inviteCode joinApprovalRequired maxMembers allowAudience maxAudience status myRole myStatus } }", upload: false },
-  updateEvent: { kind: 'mutation', document: "mutation UpdateEvent($calendarId: String!, $eventId: String!, $input: CalendarEventInput!) { updateEvent(calendarId: $calendarId, eventId: $eventId, input: $input) { kind eventId calendarId ownerDid createdBy title description location notes myNote color category allDay assignedTo attachments { cas name } reminders recurrence { freq interval byDay count until exdates } isRecurring startsAt endsAt occurrenceStart occurrenceEnd utcOffsetMin status myRole editedBy holidayKind region } }", upload: false },
-  updateMemberRole: { kind: 'mutation', document: "mutation UpdateMemberRole($circleId: String!, $memberDid: String!, $role: String!) { updateMemberRole(circleId: $circleId, memberDid: $memberDid, role: $role) { circleId memberDid role status joinMethod invitedBy joinedAt } }", upload: false },
+  updateCalendar: { kind: 'mutation', document: "mutation UpdateCalendar($calendarId: String!, $name: String, $color: String, $timezone: String, $region: String) { updateCalendar(calendarId: $calendarId, name: $name, color: $color, timezone: $timezone, region: $region) { calendarId ownerDid ownerName name calendarType color timezone region isDefault myRole status } }", upload: false },
+  updateCircle: { kind: 'mutation', document: "mutation UpdateCircle($circleId: String!, $name: String, $visibility: String, $joinApprovalRequired: Boolean, $maxMembers: Int, $allowAudience: Boolean, $maxAudience: Int) { updateCircle(circleId: $circleId, name: $name, visibility: $visibility, joinApprovalRequired: $joinApprovalRequired, maxMembers: $maxMembers, allowAudience: $allowAudience, maxAudience: $maxAudience) { circleId ownerDid ownerName name visibility memberCount audienceCount followerCount inviteCode joinApprovalRequired maxMembers allowAudience maxAudience status myRole myStatus } }", upload: false },
+  updateEvent: { kind: 'mutation', document: "mutation UpdateEvent($calendarId: String!, $eventId: String!, $input: CalendarEventInput!) { updateEvent(calendarId: $calendarId, eventId: $eventId, input: $input) { kind eventId calendarId ownerDid ownerName createdBy title description location notes myNote color category scheduleType allDay assignedTo attachments { cas name } reminders recurrence { freq interval byDay count until exdates } isRecurring startsAt endsAt occurrenceStart occurrenceEnd utcOffsetMin status myRole editedBy holidayKind region } }", upload: false },
+  updateMemberRole: { kind: 'mutation', document: "mutation UpdateMemberRole($circleId: String!, $memberDid: String!, $role: String!) { updateMemberRole(circleId: $circleId, memberDid: $memberDid, role: $role) { circleId memberDid memberName memberNickname role status joinMethod invitedBy joinedAt } }", upload: false },
   updateNotificationSettings: { kind: 'mutation', document: "mutation UpdateNotificationSettings($input: NotificationSettingsInput!) { updateNotificationSettings(input: $input) { message circleMessage file circle follow } }", upload: false },
   updateProfile: { kind: 'mutation', document: "mutation UpdateProfile($nickname: String, $displayName: String, $bio: String, $avatarCid: String) { updateProfile(nickname: $nickname, displayName: $displayName, bio: $bio, avatarCid: $avatarCid) { did email nickname displayName bio avatarCid createdAt updatedAt } }", upload: false },
   uploadBlob: { kind: 'mutation', document: "mutation UploadBlob($file: Upload!, $space: String, $ownerDid: String) { uploadBlob(file: $file, space: $space, ownerDid: $ownerDid) { contentCas sizeBytes refCount commons } }", upload: true },
@@ -792,11 +876,13 @@ export type OperationName = keyof typeof OPERATIONS;
 export interface OperationVariables {
   ackMessages: { deviceId: string; upToId: string };
   addContact: { did: string; contactType?: string };
+  addContactByNickname: { nickname: string; labels?: Array<string> };
   addContactFromFollower: { did: string };
   addMember: { circleId: string; memberDid: string };
   adminAccount: { did: string };
   adminGrantFeature: { did: string; feature: string; source: string; days?: number };
   adminMigrateStorage: { did: string; tier: number };
+  adminRecordSubscription: { did: string; plan: string; months: number; paymentRef?: string };
   adminRevokeSessions: { did: string; reason?: string };
   adminSecurityEvents: { did?: string; limit?: number };
   adminSetAccountStatus: { did: string; status: string; reason?: string };
@@ -828,7 +914,7 @@ export interface OperationVariables {
   commonsFiles: { limit?: number; before?: number };
   completeRegistration: { nickname?: string };
   contact: { did: string };
-  contacts: { contactType?: string };
+  contacts: { contactType?: string; label?: string };
   contactSuggestions: {  };
   contactTypes: {  };
   conversation: { withDid: string; before?: string; limit?: number };
@@ -848,13 +934,16 @@ export interface OperationVariables {
   discoverCircles: { limit?: number };
   dismissSuggestion: { did: string };
   eventInvites: { calendarId: string; eventId: string };
+  exportContacts: { label?: string };
   files: { space?: string; ownerDid?: string };
   followCircle: { circleId: string };
   followers: {  };
   following: {  };
   followRequests: {  };
   followUser: { did: string };
+  forwardMessage: { threadKey: string; msgId: string; toDid?: string; circleId?: string };
   holidays: { region: string; from: string; to: string };
+  importContacts: { vcard: string; label?: string };
   inbox: { threadKey: string; before?: string; limit?: number };
   inviteToEvent: { calendarId: string; eventId: string; userDids: Array<string> };
   joinCircle: { inviteCode: string; asAudience?: boolean };
@@ -877,6 +966,8 @@ export interface OperationVariables {
   myDevices: {  };
   myFileShareLinks: {  };
   mySessions: {  };
+  myStorage: {  };
+  mySubscriptions: {  };
   notificationReceived: {  };
   notifications: { category?: string; unreadOnly?: boolean; before?: string; limit?: number };
   notificationSettings: {  };
@@ -903,23 +994,28 @@ export interface OperationVariables {
   revokeMySession: { sid: string };
   rsvpEvent: { calendarId: string; eventId: string; response: string };
   saveMessageToVault: { threadKey: string; id: string };
+  scheduleTypes: {  };
   searchUsers: { query?: string; limit?: number; after?: string };
   sendCircleMessage: { circleId: string; content?: string; objectCas?: string; objectName?: string; objectMime?: string; clientId?: string; durationMs?: number; voice?: boolean };
   sendMessage: { toDid: string; content?: string; objectCas?: string; objectName?: string; objectMime?: string; clientId?: string; durationMs?: number; voice?: boolean };
   sentFollowRequests: {  };
   setChatHistory: { threadKey: string; keep: boolean };
   setChatPrivacy: { lastSeen?: string; online?: string; readReceipts?: boolean };
+  setContactLabels: { did: string; labels: Array<string> };
+  setDefaultCalendar: { calendarId: string };
   setPrivateNote: { calendarId: string; eventId: string; text: string };
   setTyping: { toDid: string; typing: boolean };
   shareCalendarWithCircle: { calendarId: string; circleId: string; role: string };
   shareCalendarWithUser: { calendarId: string; userDid: string; role: string };
+  shareCircleInvite: { circleId: string; toDids?: Array<string>; groupIds?: Array<string>; expiresInHours?: number; maxUses?: number };
+  shareContact: { toDid: string; contactDid: string };
   sharedFile: { token: string };
   sharedFileDownloadUrl: { token: string };
   shareFileToCircle: { fileId: string; circleId: string; caption?: string; space?: string };
   shareFileToCommons: { fileId: string };
   skipOccurrence: { calendarId: string; eventId: string; occurrenceStart: string };
   syncFileRecord: { input: FileRecordInput };
-  threads: {  };
+  threads: { label?: string };
   transferOwnership: { circleId: string; newOwnerDid: string };
   typingReceived: {  };
   unfollowUser: { did: string };
@@ -943,11 +1039,13 @@ export interface OperationVariables {
 export interface OperationResult {
   ackMessages: number | null;
   addContact: Contact | null;
+  addContactByNickname: Contact | null;
   addContactFromFollower: Contact | null;
   addMember: CircleMember | null;
   adminAccount: AccessProfile | null;
   adminGrantFeature: FeatureGrant | null;
   adminMigrateStorage: string | null;
+  adminRecordSubscription: SubscriptionInfo | null;
   adminRevokeSessions: number | null;
   adminSecurityEvents: Array<SecurityEventInfo | null> | null;
   adminSetAccountStatus: AccountStatusResult | null;
@@ -999,13 +1097,16 @@ export interface OperationResult {
   discoverCircles: Array<PublicCircle | null> | null;
   dismissSuggestion: Follower | null;
   eventInvites: Array<CalendarInvite | null> | null;
+  exportContacts: string | null;
   files: Array<FileMetadata | null> | null;
   followCircle: CircleStatus | null;
   followers: Array<Follower | null> | null;
   following: Array<Following | null> | null;
   followRequests: Array<Follower | null> | null;
   followUser: Following | null;
+  forwardMessage: Activity | null;
   holidays: Array<CalendarEvent | null> | null;
+  importContacts: ContactImportResult | null;
   inbox: Array<Activity | null> | null;
   inviteToEvent: Array<CalendarInvite | null> | null;
   joinCircle: CircleJoinResult | null;
@@ -1028,6 +1129,8 @@ export interface OperationResult {
   myDevices: Array<ChatDevice | null> | null;
   myFileShareLinks: Array<FileShareLink | null> | null;
   mySessions: Array<SessionInfo | null> | null;
+  myStorage: StorageSummary | null;
+  mySubscriptions: Array<SubscriptionInfo | null> | null;
   notificationReceived: Activity | null;
   notifications: Array<Activity | null> | null;
   notificationSettings: NotificationSettings | null;
@@ -1054,16 +1157,21 @@ export interface OperationResult {
   revokeMySession: boolean | null;
   rsvpEvent: boolean | null;
   saveMessageToVault: SavedFile | null;
+  scheduleTypes: Array<string | null> | null;
   searchUsers: Array<UserCard | null> | null;
   sendCircleMessage: Activity | null;
   sendMessage: Activity | null;
   sentFollowRequests: Array<Following | null> | null;
   setChatHistory: ChatHistorySetting | null;
   setChatPrivacy: ChatPrivacy | null;
+  setContactLabels: Contact | null;
+  setDefaultCalendar: Calendar | null;
   setPrivateNote: string | null;
   setTyping: boolean | null;
   shareCalendarWithCircle: CalendarShare | null;
   shareCalendarWithUser: CalendarShare | null;
+  shareCircleInvite: CircleInviteShareResult | null;
+  shareContact: Activity | null;
   sharedFile: SharedFile | null;
   sharedFileDownloadUrl: BlobDownloadResult | null;
   shareFileToCircle: Activity | null;

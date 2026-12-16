@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CanvasItem } from '@/lib/pzdb/canvas-vault';
 import { getFileBytes, type FileRecord } from '@/lib/pzdb/files-vault';
-import { getFileIcon, formatBytes, isImageFile } from '../vault/fileUtils';
+import FileTile from '../files/FileTile';
+import { formatBytes, isImageFile } from '../vault/fileUtils';
 import './canvas.css';
 
 export interface CanvasEntry {
@@ -80,25 +81,25 @@ function CardContent({ file, item }: { file: FileRecord; item: CanvasItem }) {
     return src ? (
       <img src={src} alt={file.name} className="canvas-card-media" />
     ) : (
-      <div className="canvas-card-icon">{getFileIcon(file.name, file.mimeType)}</div>
+      <div className="canvas-card-icon"><FileTile name={file.name} mime={file.mimeType} cacheKey={`canvas:${file.id}`} /></div>
     );
   }
   if (kind === 'video') {
     return src ? (
       <video ref={videoRef} src={src} controls className="canvas-card-media" />
     ) : (
-      <div className="canvas-card-icon">{getFileIcon(file.name, file.mimeType)}</div>
+      <div className="canvas-card-icon"><FileTile name={file.name} mime={file.mimeType} cacheKey={`canvas:${file.id}`} /></div>
     );
   }
   if (kind === 'audio') {
     return (
       <div className="canvas-card-audio">
-        <div className="canvas-card-icon">{getFileIcon(file.name, file.mimeType)}</div>
+        <div className="canvas-card-icon"><FileTile name={file.name} mime={file.mimeType} cacheKey={`canvas:${file.id}`} /></div>
         {src && <audio src={src} controls className="canvas-card-audio-el" />}
       </div>
     );
   }
-  return <div className="canvas-card-icon">{getFileIcon(file.name, file.mimeType)}</div>;
+  return <div className="canvas-card-icon"><FileTile name={file.name} mime={file.mimeType} cacheKey={`canvas:${file.id}`} /></div>;
 }
 
 function CanvasCard({
@@ -238,11 +239,12 @@ export default function CanvasScreen({
       }}
     >
       <div className="canvas-toolbar">
-        <button type="button" className="canvas-toolbar-btn" onClick={onBrowse}>
-          + Upload &amp; place
+        <h1>Canvas</h1>
+        <button type="button" className="oli-btn oli-btn-sm oli-btn-primary" onClick={onBrowse}>
+          Upload and place
         </button>
-        <button type="button" className="canvas-toolbar-btn" onClick={onAddFromVault}>
-          + Add from Vault
+        <button type="button" className="oli-btn oli-btn-sm" onClick={onAddFromVault}>
+          Add from Vault
         </button>
         {isUploading && (
           <span className="canvas-toolbar-status">
@@ -254,7 +256,8 @@ export default function CanvasScreen({
       <div className="canvas-surface">
         {entries.length === 0 && !isUploading && (
           <div className="canvas-empty">
-            Drop files here, or use the buttons above to place something on your canvas.
+            <strong>Lay your files out side by side</strong>
+            Drop files here, or use the buttons above. Drag them around as you like.
           </div>
         )}
         {entries.map((entry) => (

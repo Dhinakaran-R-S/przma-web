@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { normalizeDid } from '@/lib/backend/chat';
 import Modal from './Modal';
+import Choices from '@/components/app-shell/Choices';
 
 export type ShareRole = 'viewer' | 'editor';
 
@@ -47,14 +48,17 @@ export default function InviteMemberModal({
           <span>Username</span>
           <input autoFocus value={who} onChange={(e) => setWho(e.target.value)} placeholder="e.g. bob" data-testid="invite-who" />
         </label>
-        <label className="cal-field">
-          <span>They can</span>
-          <select value={role} onChange={(e) => setRole(e.target.value as ShareRole)} data-testid="invite-role">
-            <option value="viewer">View the calendar</option>
-            <option value="editor">View and add or change events</option>
-          </select>
-        </label>
-        {error && <p className="cal-error" role="alert">⚠ {error}</p>}
+        <Choices
+          label="What they can do"
+          testId="invite-role"
+          options={[
+            { value: 'viewer', label: 'View the calendar' },
+            { value: 'editor', label: 'View and add or change schedules' },
+          ]}
+          value={role}
+          onChange={(v) => setRole(v as ShareRole)}
+        />
+        {error && <p className="cal-error" role="alert">{error}</p>}
         <div className="cal-form-actions">
           <button type="button" className="cal-btn-secondary" onClick={onClose}>
             Cancel

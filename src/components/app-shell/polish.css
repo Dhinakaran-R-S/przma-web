@@ -1,6 +1,6 @@
 /*
  * polish.css — one look for every screen. Loaded last, so it settles headers, buttons, cards, lists, inputs and empty states
- * the same way everywhere. Colours come from the theme variables, so light and dark both follow.
+ * the same way everywhere. Colors come from the theme variables, so light and dark both follow.
  */
 .oli-app {
   --r-card: 18px;
@@ -51,14 +51,16 @@
 .oli-app .oli-modal, .oli-app .cal-modal { border-radius: 22px; }
 
 /* screens arrive gently */
-.oli-app .oli-content > * { animation: polish-in 0.22s ease both; }
+/* "backwards", not "both": a finished animation that is still applied would keep each screen in a layer of its own, under the
+   bottom menu, and the menu would cover the end of every pop-up window on a phone. */
+.oli-app .oli-content > * { animation: polish-in 0.22s ease backwards; }
 @keyframes polish-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .oli-app .oli-content > * { animation: none; } }
 
 /* home */
 .oli-app .today-card, .oli-app .today-area { border-radius: var(--r-card); box-shadow: var(--lift); }
 
-/* ── calendar: controls and the list view in the app's own colours ── */
+/* ── calendar: controls and the list view in the app's own colors ── */
 .oli-app .cal-grid-wrap { border-radius: var(--r-card); box-shadow: var(--lift); }
 .oli-app .sx__calendar-header { padding: 10px 14px; gap: 8px; }
 .oli-app .sx__today-button, .oli-app .sx__view-selection-selected-item, .oli-app .sx__date-input, .oli-app .sx__timezone-select-selected-item {
@@ -99,3 +101,60 @@
 
 /* the list is already in view, so there is nothing to go back to */
 .oli-app .chat-split [data-testid='chat-back'] { display: none; }
+
+/* Choices: options side by side with a tick, in place of drop-down lists. */
+.cal-choices { border: none; margin: 0; padding: 0; min-width: 0; }
+.cal-choices legend { padding: 0; margin-bottom: 6px; font-size: 0.85rem; font-weight: 600; opacity: 0.8; }
+.cal-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cal-choice-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.cal-choice { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 6px 14px 6px 10px; border: 1px solid var(--oli-border, #dcdfe6); border-radius: 999px; background: var(--oli-surface, transparent); cursor: pointer; font-size: 0.9rem; user-select: none; transition: background 0.15s, border-color 0.15s; }
+.cal-choice:hover { border-color: #4f9d2f; }
+.cal-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cal-choice-tick { display: inline-grid; place-items: center; width: 17px; height: 17px; border: 1.5px solid var(--oli-border, #c5c9d3); border-radius: 5px; font-size: 11px; font-weight: 700; color: transparent; }
+.cal-choice.is-on { border-color: #4f9d2f; background: rgba(95, 176, 54, 0.14); font-weight: 600; }
+.cal-choice.is-on .cal-choice-tick { background: #4f9d2f; border-color: #4f9d2f; color: #fff; }
+.cal-choice:focus-within { outline: 2px solid #4f9d2f; outline-offset: 2px; }
+.cal-choices:disabled .cal-choice { opacity: 0.55; cursor: default; }
+.cal-choices.is-compact .cal-choice { min-height: 30px; padding: 3px 10px 3px 7px; font-size: 0.8rem; }
+.cal-choices.is-compact .cal-choice-tick { width: 14px; height: 14px; font-size: 9px; }
+.cal-choices.is-compact .cal-choice-list { gap: 5px; }
+.cal-choices.is-compact legend { margin-bottom: 4px; }
+
+/* On/off boxes elsewhere in the app, as switches. */
+.oli-check-row input[type='checkbox'] { appearance: none; flex: none; width: 40px; height: 23px; margin: 0; border-radius: 999px; background: #b9bfca radial-gradient(circle, #fff 8px, transparent 9px) no-repeat -8.5px 0 / 40px 23px; cursor: pointer; transition: background 0.18s; }
+.oli-check-row input[type='checkbox']:checked { background-color: #4f9d2f; background-position: 8.5px 0; }
+.oli-check-row input[type='checkbox']:focus-visible { outline: 2px solid #4f9d2f; outline-offset: 2px; }
+.cal-choice-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+/* Phones. */
+@media (max-width: 699px) {
+  /* Calendar tools in one row that slides sideways, so the calendar itself starts higher. */
+  .oli-app .cal-tool-buttons { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; padding-bottom: 2px; }
+  .oli-app .cal-tool-buttons > * { flex: none; }
+  /* Notes: the list, then the note under it, instead of side by side. */
+  .oli-app .notes-split { flex-direction: column; height: auto !important; }
+  .oli-app .notes-list { width: 100% !important; }
+  .oli-app .notes-pane { min-height: 320px; }
+  .oli-app .notes-pane.is-empty { display: none; }
+}
+
+/* Below 16px an iPhone or iPad zooms the whole page in when a box is tapped. */
+@media (max-width: 699px), (pointer: coarse) {
+  .oli-app input:not([type='checkbox']):not([type='radio']):not([type='color']), .oli-app textarea { font-size: 16px !important; }
+}
+
+/* Contact and circle-invite cards inside a message. They keep the page's own colors, also inside my (green) bubble. */
+.msg-card { display: flex; flex-direction: column; gap: 2px; min-width: 190px; padding: 10px 12px; border-radius: 12px; background: var(--oli-content-bg, var(--oli-tab-bg)); color: var(--oli-text); border: 1px solid var(--oli-border); }
+.msg-card-kind { font-size: 11px; opacity: 0.75; }
+.msg-card-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.msg-forwarded { font-size: 11px; font-style: italic; opacity: 0.8; }
+
+/* A header with several buttons: they move to the next line before the name gets too narrow to read. */
+.oli-detail-header { flex-wrap: wrap; }
+
+/* ── Circles: a grid of cards instead of full-width bars ── */
+.circle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.circle-grid .oli-circle-card { width: 100%; text-align: left; }
+.oli-circle-card-meta svg { flex: none; opacity: 0.8; }
+.oli-circle-scroll > .oli-section-title { margin: 6px 0 2px; }
+@media (max-width: 699px) { .circle-grid { grid-template-columns: 1fr; } }

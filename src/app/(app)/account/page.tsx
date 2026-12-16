@@ -72,7 +72,7 @@ export default function AccountRoute() {
         </div>
         <div>
           <label className="form-label">Email</label>
-          <div data-testid="account-email-state">{session?.isVerified ? '✅ Confirmed' : '⚠️ Not confirmed'}</div>
+          <div data-testid="account-email-state">{session?.isVerified ? 'Confirmed' : 'Not confirmed'}</div>
           <p className="oli-hint">Whether your email address has been confirmed with the sign-in service. Nothing in the app depends on it.</p>
         </div>
         {session?.storageTier && (

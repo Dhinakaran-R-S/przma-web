@@ -3,9 +3,13 @@
 import { nameFor, useNames } from '@/lib/app-shell/names';
 import { useCallback, useEffect, useState } from 'react';
 import Modal from './Modal';
+import Choices from '@/components/app-shell/Choices';
+import ColorField from './ColorField';
+import { DEFAULT_CHANGED, readDefaultCalendar, saveDefaultCalendar } from '@/lib/calendar/default-calendar';
 import {
   SHARE_ROLES,
   archiveCalendar,
+  setDefaultCalendar,
   isCalendarOwner,
   listCalendars,
   listShares,
@@ -22,8 +26,10 @@ import { listMyCircles, type Circle } from '@/lib/backend/circles';
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const nameOf = nameFor;
 
+const ROLE_CHOICES = SHARE_ROLES.map((r) => ({ value: r, label: r === 'editor' ? 'Can edit' : 'View only' }));
+
 /**
- * Rename, recolour, archive and share the calendars the person can see. Only a
+ * Rename, recolor, archive and share the calendars the person can see. Only a
  * calendar's owner gets the controls; the backend enforces the same rule.
  */
 export default function ManageCalendarsModal({
@@ -75,7 +81,7 @@ export default function ManageCalendarsModal({
 
   return (
     <Modal title="Manage calendars" onClose={onClose}>
-      {error && <p className="cal-notice cal-notice-error" role="alert">⚠ {error}</p>}
+      {error && <p className="cal-notice cal-notice-error" role="alert">{error}</p>}
       {!loaded && <p>Loading…</p>}
       {loaded && calendars.length === 0 && !error && <p>No calendars yet.</p>}
       <div data-testid="calendar-list" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -103,13 +109,31 @@ function CalendarCard({
   const [name, setName] = useState(calendar.name ?? '');
   const [color, setColor] = useState(calendar.color && /^#[0-9a-fA-F]{6}$/.test(calendar.color) ? calendar.color : '#2b6cb0');
   const [showShares, setShowShares] = useState(false);
+  const [mine, setMine] = useState(false); // chosen as the starting calendar for new schedules (this browser)
+  useEffect(() => {
+    if (owner) return; // my own default is kept by the backend
+    const read = () => setMine(readDefaultCalendar() === id);
+    read();
+    window.addEventListener(DEFAULT_CHANGED, read);
+    return () => window.removeEventListener(DEFAULT_CHANGED, read);
+  }, [id, owner]);
+  const isMine = owner ? !!calendar.isDefault : mine;
+  const chooseDefault = () => {
+    if (owner) {
+      if (isMine) return; // there is always exactly one: choose another calendar to move it
+      saveDefaultCalendar(null); // an earlier choice of a shared calendar would hide this one
+      window.dispatchEvent(new Event(DEFAULT_CHANGED));
+      return void change(() => setDefaultCalendar(id, token));
+    }
+    saveDefaultCalendar(mine ? null : id);
+    window.dispatchEvent(new Event(DEFAULT_CHANGED));
+  };
   const changed = name.trim() !== (calendar.name ?? '') || (calendar.color ?? '').toLowerCase() !== color.toLowerCase();
 
   return (
     <section className="cal-detail" data-testid="calendar-card" style={{ border: '1px solid var(--oli-border, #ddd)', borderRadius: 8, padding: 10 }}>
       {owner ? (
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label={`Colour of ${calendar.name}`} data-testid="calendar-color" />
           <input className="oli-input" style={{ flex: 1 }} value={name} onChange={(e) => setName(e.target.value)} aria-label="Calendar name" data-testid="calendar-name" />
           <button
             className="cal-btn-primary"
@@ -123,16 +147,28 @@ function CalendarCard({
       ) : (
         <strong>{calendar.name}</strong>
       )}
+      {owner && <ColorField value={color} onChange={setColor} />}
+      {calendar.myRole !== 'viewer' && (
+        <button
+          className="cal-btn-secondary"
+          style={{ alignSelf: 'flex-start', marginTop: 6 }}
+          aria-pressed={isMine}
+          onClick={chooseDefault}
+          data-testid="calendar-make-default"
+        >
+          {isMine ? '✓ Default for new schedules' : 'Make default'}
+        </button>
+      )}
       <p className="oli-hint">
         {calendar.calendarType}
-        {calendar.isDefault ? ' · default' : ''} · you are {calendar.myRole}
+        {isMine ? ' · starts new schedules' : ''} · you are {calendar.myRole}
         {!owner && ' (only the owner can change this calendar)'}
       </p>
 
       {owner && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button className="cal-btn-secondary" onClick={() => setShowShares((v) => !v)} aria-expanded={showShares} data-testid="calendar-sharing-toggle">
-            {showShares ? 'Hide sharing' : 'Sharing'}
+            {showShares ? 'Hide' : 'Share'}
           </button>
           {!calendar.isDefault && (
             <button
@@ -194,7 +230,7 @@ function Sharing({
 
   return (
     <div data-testid="sharing" style={{ marginTop: 8 }}>
-      {error && <p className="cal-notice cal-notice-error" role="alert">⚠ {error}</p>}
+      {error && <p className="cal-notice cal-notice-error" role="alert">{error}</p>}
       {loaded && shares.length === 0 && <p className="oli-hint">Not shared with anyone.</p>}
       <ul style={{ listStyle: 'none', padding: 0, margin: '4px 0' }}>
         {shares.map((s) => (
@@ -216,7 +252,7 @@ function Sharing({
       </ul>
 
       <form
-        style={{ display: 'flex', gap: 6, marginTop: 6 }}
+        style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}
         onSubmit={(e) => {
           e.preventDefault();
           const name = who;
@@ -225,21 +261,14 @@ function Sharing({
         }}
       >
         <input className="oli-input" style={{ flex: 1 }} value={who} onChange={(e) => setWho(e.target.value)} placeholder="Share with a username" aria-label="Share with a person" data-testid="share-user-input" />
-        <select className="oli-input" style={{ width: 'auto' }} value={userRole} onChange={(e) => setUserRole(e.target.value as ShareRole)} aria-label="Their access" data-testid="share-user-role">
-          {SHARE_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-        </select>
+        <Choices label="Their access" hideLabel testId="share-user-role" options={ROLE_CHOICES} value={userRole} onChange={(v) => setUserRole(v as ShareRole)} />
         <button type="submit" className="cal-btn-secondary" disabled={!who.trim()} data-testid="share-user-go">Share</button>
       </form>
 
       {circles.length > 0 && (
-        <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-          <select className="oli-input" style={{ flex: 1 }} value={circleId} onChange={(e) => setCircleId(e.target.value)} aria-label="Share with a circle" data-testid="share-circle-select">
-            <option value="">Share with a circle…</option>
-            {circles.map((c) => <option key={c.circleId} value={c.circleId!}>{c.name}</option>)}
-          </select>
-          <select className="oli-input" style={{ width: 'auto' }} value={circleRole} onChange={(e) => setCircleRole(e.target.value as ShareRole)} aria-label="The circle's access" data-testid="share-circle-role">
-            {SHARE_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
+          <Choices label="Share with a circle" testId="share-circle-select" options={circles.map((c) => ({ value: c.circleId!, label: c.name ?? 'Circle' }))} value={circleId} onChange={setCircleId} />
+          <Choices label="The circle's access" testId="share-circle-role" options={ROLE_CHOICES} value={circleRole} onChange={(v) => setCircleRole(v as ShareRole)} />
           <button
             className="cal-btn-secondary"
             disabled={!circleId}

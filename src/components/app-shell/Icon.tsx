@@ -9,16 +9,18 @@ import React from 'react';
 
 type IconName =
   | 'arrow-left' | 'user' | 'user-tie' | 'sun' | 'moon'
-  | 'crown' | 'lock' | 'users' | 'book-open' | 'clock' | 'comments' | 'bolt'
+  | 'home' | 'crown' | 'lock' | 'users' | 'book-open' | 'clock' | 'comments' | 'bolt'
   | 'star' | 'circle-dot' | 'diamond' | 'seedling' | 'gem'
   | 'chevron-up' | 'chevron-down' | 'paper-plane'
   | 'gear' | 'bell' | 'headset' | 'circle-question' | 'sack-dollar'
   | 'inbox' | 'outbox' | 'upload' | 'logout'
   | 'plus' | 'link' | 'refresh' | 'trash' | 'copy' | 'pin' | 'check' | 'x'
   | 'shield' | 'ban' | 'mute' | 'folder' | 'eye' | 'eye-slash' | 'download' | 'send' | 'dots' | 'globe'
-  | 'layout-grid' | 'calendar' | 'list';
+  | 'menu' | 'mic' | 'paperclip' | 'share' | 'history' | 'check-square' | 'alert' | 'chevron-left' | 'chevron-right'
+  | 'layout-grid' | 'calendar' | 'list' | 'search';
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></>,
   list: <><path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" /></>,
   'arrow-left': <><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></>,
   user: <><circle cx="12" cy="7" r="4" /><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" /></>,
@@ -30,6 +32,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   moon: <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" />,
+  home: <><path d="M3 11.5L12 4l9 7.5" /><path d="M5.5 10v10h13V10" /><path d="M10 20v-5.5h4V20" /></>,
   crown: <><path d="M4 18h16" /><path d="M5 17L3 6l5.5 5L12 4l3.5 7L21 6l-2 11H5z" /></>,
   lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
   users: (
@@ -84,6 +87,15 @@ const PATHS: Record<IconName, React.ReactNode> = {
   send: <><path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4z" /></>,
   dots: <><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" /><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none" /></>,
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3c2.5 2.5 4 5.8 4 9s-1.5 6.5-4 9c-2.5-2.5-4-5.8-4-9s1.5-6.5 4-9z" /></>,
+  menu: <><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></>,
+  mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" /><path d="M12 18v3" /></>,
+  paperclip: <path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" />,
+  share: <><path d="M4 13v6a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-6" /><path d="M12 15V3.5" /><path d="M8 7l4-3.8L16 7" /></>,
+  history: <><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" /><path d="M3.5 4v4.5H8" /><path d="M12 7.5V12l3 2" /></>,
+  'check-square': <><rect x="4" y="4" width="16" height="16" rx="3.5" /><path d="M8.5 12.2l2.4 2.4 4.6-5" /></>,
+  alert: <><path d="M12 4l9 16H3z" /><path d="M12 10v4.5" /><path d="M12 17.3h.01" /></>,
+  'chevron-left': <path d="M15 6l-6 6 6 6" />,
+  'chevron-right': <path d="M9 6l6 6-6 6" />,
   'layout-grid': (
     <>
       <rect x="3" y="3" width="7" height="7" rx="1" />

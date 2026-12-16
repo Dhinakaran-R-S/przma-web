@@ -9,7 +9,8 @@ import * as filesVault from '@/lib/pzdb/files-vault';
 import type { FileRecord } from '@/lib/pzdb/files-vault';
 import { logActivitySafely } from '@/lib/pzdb/activity-log';
 import { vaultNameFor } from '@/lib/pzdb/vault-naming';
-import { getFileIcon, formatBytes } from '../vault/fileUtils';
+import FileTile from '../files/FileTile';
+import { formatBytes } from '../vault/fileUtils';
 import './canvas.css';
 import { fileLabel } from '@/lib/note-action';
 
@@ -187,7 +188,7 @@ export default function CanvasContainer({ did, token }: { did: string; token?: s
             ) : (
               pickerFiles.map((f) => (
                 <div key={f.id} className="canvas-picker-item" onClick={() => onPickFile(f)}>
-                  <span>{getFileIcon(f.name, f.mimeType)}</span>
+                  <FileTile name={f.name} mime={f.mimeType} cacheKey={`canvas:${f.id}`} />
                   <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
                   <span style={{ fontSize: 11, opacity: 0.6 }}>{formatBytes(f.sizeBytes)}</span>
                 </div>

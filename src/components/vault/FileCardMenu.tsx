@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Icon, { type IconName } from '@/components/app-shell/Icon';
 
 // The per-file kebab (⋮) menu — replaces the row of always-visible
 // view/share/delete icons that used to repeat on every single file card.
@@ -14,7 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 
 export interface FileCardMenuAction {
   label: string;
-  icon: string;
+  icon: IconName;
   onClick: () => void;
   danger?: boolean;
 }
@@ -59,7 +60,7 @@ export default function FileCardMenu({ actions }: { actions: FileCardMenuAction[
               className={`file-kebab-item${a.danger ? ' danger' : ''}`}
               onClick={(e) => { e.stopPropagation(); setOpen(false); a.onClick(); }}
             >
-              <span className="file-kebab-icon" aria-hidden="true">{a.icon}</span>
+              <span className="file-kebab-icon" aria-hidden="true"><Icon name={a.icon} size={16} strokeWidth={1.8} /></span>
               {a.label}
             </button>
           ))}

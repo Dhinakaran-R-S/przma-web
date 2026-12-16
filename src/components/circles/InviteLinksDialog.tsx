@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { createInviteLink, inviteLinkUrl, listInviteLinks, revokeInviteLink, type CircleInviteLink } from '@/lib/backend/circles';
+import Choices from '@/components/app-shell/Choices';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const EXPIRY = [
@@ -51,17 +52,32 @@ export default function InviteLinksDialog({ circleId, circleName, token, allowAu
     }
   }
 
-  const copy = async (code: string) => {
+  const copy = async (code: string, again = false) => {
     try {
       await navigator.clipboard.writeText(inviteLinkUrl(code));
-      setNotice('Link copied.');
+      setNotice(again ? 'Link copied. It is the same link as before: no new one was made.' : 'Link copied.');
     } catch {
       setNotice('Select the address and copy it.');
     }
   };
 
+  /** A link that already does the job: still open, same read-only setting, same limit, not used up. */
+  const reusable = (l: CircleInviteLink) =>
+    l.status !== 'revoked' && l.status !== 'expired' &&
+    !!l.code &&
+    !!l.asAudience === readOnly &&
+    (l.maxUses || 0) === (Number(maxUses) || 0) &&
+    (!l.maxUses || (l.uses ?? 0) < l.maxUses) &&
+    (!l.expiresAt || l.expiresAt / 1000 > Date.now());
+
   const make = () =>
     run(async () => {
+      // One link per setting: pressing again copies the same one instead of adding another to the list.
+      const existing = links.find(reusable);
+      if (existing?.code) {
+        await copy(existing.code, true);
+        return;
+      }
       const made = await createInviteLink(circleId, { expiresInHours: hours, maxUses: Number(maxUses) || undefined, asAudience: readOnly }, token);
       await load();
       if (made.code) await copy(made.code);
@@ -78,10 +94,8 @@ export default function InviteLinksDialog({ circleId, circleName, token, allowAu
         </div>
         <div className="oli-modal-body">
           <p className="oli-hint">Anyone signed in to PRZMA who opens the link can join. If the circle needs approval, they wait for you to approve them.</p>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <select className="oli-input" value={hours} onChange={(e) => setHours(Number(e.target.value))} aria-label="Expires after" data-testid="link-expiry">
-              {EXPIRY.map((o) => <option key={o.hours} value={o.hours}>Expires in {o.label}</option>)}
-            </select>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <Choices label="Expires after" testId="link-expiry" options={EXPIRY.map((o) => ({ value: String(o.hours), label: o.label }))} value={String(hours)} onChange={(v) => setHours(Number(v))} />
             <input className="oli-input" type="number" min={1} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} placeholder="Most joins (optional)" aria-label="Most joins" data-testid="link-max" />
           </div>
           {allowAudience && (

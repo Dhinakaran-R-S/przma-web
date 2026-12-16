@@ -32,6 +32,12 @@ export function reminderLabel(minutes: number): string {
   return REMINDER_CHOICES.find((c) => c.minutes === minutes)?.label ?? `${minutes} minutes before`;
 }
 
+/** The reminders to tick, plus any other time the schedule already has. None ticked means no reminder. */
+export function reminderChoices(current: number[] = []): { value: string; label: string }[] {
+  const listed = REMINDER_CHOICES.flatMap((c) => (c.minutes === null ? [] : [c.minutes]));
+  return [...listed, ...current.filter((m) => !listed.includes(m))].map((m) => ({ value: String(m), label: reminderLabel(m) }));
+}
+
 export interface DueReminder {
   /** Same for every minutes-value of one occurrence: what a backend notification can be matched on. */
   occurrence: string;
