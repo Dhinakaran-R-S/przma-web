@@ -42,6 +42,7 @@ export default function AuthScreen({
           <OliMark size={34} />
           <span className="auth-logo-name">Oli <small>by PRZMA</small></span>
         </div>
+        <p className="auth-light"><span lang="ta">ஒளி</span> · light, for what matters</p>
 
         {notice && (
           <p className="auth-msg error" role="alert" data-testid="session-ended">

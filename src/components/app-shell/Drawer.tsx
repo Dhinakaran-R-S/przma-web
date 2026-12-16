@@ -18,7 +18,6 @@ const SECTIONS: { title: string; items: { icon: IconName; title: string; action:
     items: [
       { icon: 'gear', title: 'Settings', action: 'settings' },
       { icon: 'bell', title: 'Notifications', action: 'notifications' },
-      { icon: 'search', title: 'Search', action: 'search' },
     ],
   },
 ];

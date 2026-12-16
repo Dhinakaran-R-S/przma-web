@@ -294,6 +294,8 @@ export default function ScheduleXCalendarScreen({
           calendarId: isHoliday ? 'holiday' : (slotOf.get(ev.calendar_id ?? '') ?? 'cal0'),
           description: ev.event_type !== 'standard' ? ev.event_type : undefined,
           _options: {
+            // The list view prints times for every event, midnight included; the style sheet swaps them for "All day".
+            additionalClasses: ev.all_day ? ['is-all-day'] : [],
             // Holidays, and events on calendars I can only view, cannot be moved.
             disableDND: isHoliday || ev.my_role === 'viewer',
             disableResize: isHoliday || ev.my_role === 'viewer',

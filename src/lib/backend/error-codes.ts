@@ -29,6 +29,10 @@ const FRIENDLY: Record<string, string> = {
   no_targets: 'Choose at least one person or circle.',
   too_many_targets: 'At most 50 people and circles at a time.',
   message_deleted: 'That message has been deleted.',
+  not_a_member: 'You are not a member of this circle, so you cannot see its messages. Ask a circle admin to invite you.',
+  not_member: 'You are not a member of this circle, so you cannot see its messages. Ask a circle admin to invite you.',
+  circle_not_found: 'This circle no longer exists or you do not have access to it.',
+  not_found: 'We could not find what you were looking for. It may have been removed.',
 };
 
 /** Codes the app acts on elsewhere (sign-out, registration), so their text is left as the backend wrote it. */
@@ -39,7 +43,9 @@ export function codeOf(error: { message?: string; extensions?: { code?: unknown 
   const fromExtension = error?.extensions?.code;
   if (typeof fromExtension === 'string' && fromExtension) return fromExtension;
   const text = (error?.message ?? '').trim();
-  return text in FRIENDLY || HANDLED_ELSEWHERE.has(text) ? text : null;
+  // Some answers read "circleMessages: not_a_member": the operation name, then the code.
+  const bare = text.includes(':') ? text.slice(text.lastIndexOf(':') + 1).trim() : text;
+  return bare in FRIENDLY || HANDLED_ELSEWHERE.has(bare) ? bare : null;
 }
 
 /** The message to show for a refusal, or null when the code is not one we explain. */
