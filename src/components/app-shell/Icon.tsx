@@ -9,16 +9,17 @@ import React from 'react';
 
 type IconName =
   | 'arrow-left' | 'user' | 'user-tie' | 'sun' | 'moon'
-  | 'crown' | 'lock' | 'users' | 'book-open' | 'clock' | 'comments' | 'bolt'
+  | 'home' | 'crown' | 'lock' | 'users' | 'book-open' | 'clock' | 'comments' | 'bolt'
   | 'star' | 'circle-dot' | 'diamond' | 'seedling' | 'gem'
   | 'chevron-up' | 'chevron-down' | 'paper-plane'
   | 'gear' | 'bell' | 'headset' | 'circle-question' | 'sack-dollar'
   | 'inbox' | 'outbox' | 'upload' | 'logout'
   | 'plus' | 'link' | 'refresh' | 'trash' | 'copy' | 'pin' | 'check' | 'x'
   | 'shield' | 'ban' | 'mute' | 'folder' | 'eye' | 'eye-slash' | 'download' | 'send' | 'dots' | 'globe'
-  | 'layout-grid' | 'calendar' | 'list';
+  | 'layout-grid' | 'calendar' | 'list' | 'search';
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></>,
   list: <><path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" /></>,
   'arrow-left': <><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></>,
   user: <><circle cx="12" cy="7" r="4" /><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" /></>,
@@ -30,6 +31,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   moon: <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" />,
+  home: <><path d="M3 11.5L12 4l9 7.5" /><path d="M5.5 10v10h13V10" /><path d="M10 20v-5.5h4V20" /></>,
   crown: <><path d="M4 18h16" /><path d="M5 17L3 6l5.5 5L12 4l3.5 7L21 6l-2 11H5z" /></>,
   lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
   users: (

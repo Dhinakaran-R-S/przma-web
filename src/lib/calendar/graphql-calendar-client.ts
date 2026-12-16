@@ -9,6 +9,7 @@ import { graphqlRequest } from './graphql-client';
 export interface GqlCalendar {
   calendarId: string;
   ownerDid: string;
+  ownerName?: string | null;
   name: string;
   calendarType: string;
   color: string;
@@ -41,6 +42,8 @@ export interface GqlCalendarEvent {
   myNote: string | null;
   color: string | null;
   category: string | null;
+  scheduleType?: string | null;
+  ownerName?: string | null;
   allDay: boolean;
   assignedTo: string | null;
   attachments: { cas: string; name: string | null }[];
@@ -85,6 +88,7 @@ export interface CalendarEventInput {
   notes?: string;
   color?: string;
   category?: string;
+  scheduleType?: string;
   startsAt?: string;
   endsAt?: string;
   allDay?: boolean;
@@ -101,10 +105,10 @@ export interface CalendarEventInput {
   };
 }
 
-const CALENDAR_FIELDS = `calendarId ownerDid name calendarType color timezone region isDefault myRole status`;
+const CALENDAR_FIELDS = `calendarId ownerDid ownerName name calendarType color timezone region isDefault myRole status`;
 const EVENT_FIELDS = `
-  kind eventId calendarId ownerDid createdBy title description location notes myNote
-  color category allDay assignedTo attachments { cas name } reminders
+  kind eventId calendarId ownerDid ownerName createdBy title description location notes myNote
+  color category scheduleType allDay assignedTo attachments { cas name } reminders
   recurrence { freq interval byDay count until exdates }
   isRecurring startsAt endsAt occurrenceStart occurrenceEnd utcOffsetMin status myRole
   editedBy holidayKind region
@@ -187,6 +191,12 @@ export async function holidays(
     token
   );
   return data.holidays;
+}
+
+/** The kinds of schedule the backend accepts. */
+export async function scheduleTypes(token: string): Promise<string[]> {
+  const data = await graphqlRequest<{ scheduleTypes: string[] | null }>(`query { scheduleTypes }`, {}, token);
+  return data.scheduleTypes ?? [];
 }
 
 // ── calendar mutations ───────────────────────────────────────────────

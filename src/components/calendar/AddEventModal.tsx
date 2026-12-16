@@ -2,19 +2,19 @@
 
 import { useState } from 'react';
 import type { CalendarEventType, CreateEventInput } from '@/lib/calendar/calendar-client';
+import { LEGACY_TYPES, scheduleChoices } from '@/lib/calendar/schedule-types';
+import { startingCalendar } from '@/lib/calendar/default-calendar';
 import type { CalendarInfo } from '@/lib/calendar/calendar-list';
 import type { MergedCalendarEvent } from '@/lib/calendar/merged-event';
 import { calendarLabel } from '@/lib/calendar/calendar-list';
-import { DEFAULT_REMINDER, REMINDER_CHOICES } from '@/lib/calendar/reminders';
+import { DEFAULT_REMINDER, reminderChoices } from '@/lib/calendar/reminders';
+import { joinVideo, splitVideo } from '@/lib/calendar/extras';
+import { overlapping } from '@/lib/calendar/conflicts';
+import type { QuickAdd } from '@/lib/calendar/quick-add';
+import Choices from '@/components/app-shell/Choices';
+import { slotMain } from '@/lib/calendar/calendar-palette';
 import Modal from './Modal';
 
-const EVENT_TYPES: { value: CalendarEventType; label: string; icon: string }[] = [
-  { value: 'standard', label: 'Standard', icon: '' },
-  { value: 'birthday', label: 'Birthday', icon: '🎂' },
-  { value: 'appointment', label: 'Appointment', icon: '🏥' },
-  { value: 'scientific', label: 'Scientific', icon: '🔬' },
-  { value: 'astrological', label: 'Astrological', icon: '✨' },
-];
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const dayOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -33,7 +33,16 @@ export default function AddEventModal({
   onSubmit,
   onClose,
   editing,
+  draft,
+  busyEvents = [],
+  onScheduleWith,
 }: {
+  /** Filled in by "add by typing" or "find a time". */
+  draft?: QuickAdd;
+  /** My schedules, to warn about overlaps. */
+  busyEvents?: MergedCalendarEvent[];
+  /** Makes the schedule and invites these usernames; without it there is no invite box. */
+  onScheduleWith?: (input: CreateEventInput, calendarId: string, guests: string[]) => Promise<string>;
   /** Set to change an existing event instead of making a new one. */
   editing?: MergedCalendarEvent;
   initialDate: Date;
@@ -45,22 +54,32 @@ export default function AddEventModal({
   onClose: () => void;
 }) {
   const [calendarId, setCalendarId] = useState(
-    calendars.find((c) => c.calendarId === defaultCalendarId)?.calendarId ?? calendars.find((c) => c.isDefault)?.calendarId ?? calendars[0]?.calendarId ?? ''
+    calendars.find((c) => c.calendarId === defaultCalendarId)?.calendarId ??
+      startingCalendar(calendars)?.calendarId ?? // the default chosen in Manage calendars
+      ''
   );
-  const [reminder, setReminder] = useState<number | null>(editing ? (editing.reminders?.[0] ?? null) : DEFAULT_REMINDER);
-  const [title, setTitle] = useState(editing?.title ?? '');
+  const [reminders, setReminders] = useState<number[]>(editing ? (editing.reminders ?? []) : [DEFAULT_REMINDER]);
+  const [title, setTitle] = useState(editing?.title ?? draft?.title ?? '');
   const [eventType, setEventType] = useState<CalendarEventType>(editing?.event_type ?? 'standard');
-  const [repeat, setRepeat] = useState<'' | 'daily' | 'weekly' | 'monthly' | 'yearly'>('');
+  const [repeat, setRepeat] = useState<'' | 'daily' | 'weekly' | 'monthly' | 'yearly'>(draft?.repeat ?? '');
   const [until, setUntil] = useState('');
   /** A repeating event's dates cannot be changed here: the backend would move the whole series to this one date. */
   const fixedDates = !!editing?.is_recurring;
   const [allDay, setAllDay] = useState(initialAllDay);
   const [start, setStart] = useState(toLocalInputValue(initialDate));
-  const [end, setEnd] = useState(toLocalInputValue(editing?.end_at ? new Date(editing.end_at) : new Date(initialDate.getTime() + 60 * 60 * 1000)));
-  const [location, setLocation] = useState(editing?.location ?? '');
-  const [details, setDetails] = useState(editing?.description ?? '');
+  const [end, setEnd] = useState(toLocalInputValue(editing?.end_at ? new Date(editing.end_at) : (draft?.end ?? new Date(initialDate.getTime() + 60 * 60 * 1000))));
+  const [location, setLocation] = useState(editing?.location ?? draft?.location ?? '');
+  const [details, setDetails] = useState(splitVideo(editing?.description ?? '').details);
+  const [video, setVideo] = useState(splitVideo(editing?.description ?? '').video);
+  const [invitees, setInvitees] = useState(draft?.guests.join(', ') ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const times = () => ({
+    from: new Date(allDay ? `${start.slice(0, 10)}T00:00` : start),
+    to: new Date(allDay ? `${end.slice(0, 10)}T23:59` : end),
+  });
+  const clashes = allDay ? [] : overlapping(busyEvents, times().from, times().to, editing?.id);
 
   /** Moving the start keeps the event's length, as calendars usually do. */
   function changeStart(value: string) {
@@ -75,21 +94,21 @@ export default function AddEventModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     if (!title.trim()) return;
     if (!calendarId) {
-      setError('There is no calendar you can add events to.');
+      setError('There is no calendar you can add schedules to.');
       return;
     }
 
     // An all-day event runs from the first day's midnight to the end of the last day.
-    const from = new Date(allDay ? `${start.slice(0, 10)}T00:00` : start);
-    const to = new Date(allDay ? `${end.slice(0, 10)}T23:59` : end);
+    const { from, to } = times();
     if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) {
-      setError('Choose when the event starts and ends.');
+      setError('Choose when the schedule starts and ends.');
       return;
     }
     if (to < from) {
-      setError('The event ends before it starts.');
+      setError('The schedule ends before it starts.');
       return;
     }
 
@@ -99,10 +118,10 @@ export default function AddEventModal({
       end_at: to.toISOString(),
       all_day: allDay,
       event_type: eventType,
-      reminders: reminder === null ? [] : [reminder],
+      reminders: [...reminders].sort((a, b) => a - b),
       // When editing, an emptied box clears the value.
       ...(editing || location.trim() ? { location: location.trim() } : {}),
-      ...(editing || details.trim() ? { description: details.trim() } : {}),
+      ...(editing || details.trim() || video.trim() ? { description: joinVideo(details, video) } : {}),
       ...(!editing && repeat ? { recurrence: { freq: repeat, interval: 1, ...(until ? { until: new Date(`${until}T23:59`).toISOString() } : {}) } } : {}),
     };
 
@@ -110,42 +129,48 @@ export default function AddEventModal({
     // refuses, the event is taken off again and the reason is shown at the top of the calendar.
     setSubmitting(true);
     setError(null);
+    const guests = [...new Set(invitees.split(/[,\s]+/).map((n) => n.replace(/^@/, '').trim()).filter(Boolean))];
+    if (!editing && guests.length > 0 && onScheduleWith) {
+      // Stays open until the invitations are sent, so a problem with them is seen here.
+      try {
+        await onScheduleWith(input, calendarId, guests);
+        onClose();
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AddedNotInvited') return onClose(); // the calendar shows why
+        setError(err instanceof Error ? err.message : String(err));
+        setSubmitting(false);
+      }
+      return;
+    }
     void onSubmit(input, calendarId).catch(() => undefined);
     onClose();
   };
 
   return (
-    <Modal title={editing ? (editing.is_recurring ? 'Edit repeating event' : 'Edit event') : 'New event'} onClose={onClose}>
+    <Modal title={editing ? (editing.is_recurring ? 'Edit repeating schedule' : 'Edit schedule') : 'New schedule'} onClose={onClose}>
       <form className="cal-form" onSubmit={handleSubmit}>
-        <label className="cal-field">
-          <span>Calendar</span>
-          <select value={calendarId} onChange={(e) => setCalendarId(e.target.value)} data-testid="event-calendar">
-            {calendars.map((c) => (
-              <option key={c.calendarId} value={c.calendarId}>
-                {calendarLabel(c)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Choices
+          label="Calendar"
+          testId="event-calendar"
+          options={calendars.map((c) => ({ value: c.calendarId, label: calendarLabel(c), dot: slotMain(c.slot) }))}
+          value={calendarId}
+          onChange={setCalendarId}
+        />
 
         <label className="cal-field">
           <span>Title</span>
           <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What is happening?" data-testid="event-title" />
         </label>
 
-        <label className="cal-field">
-          <span>Type</span>
-          <select value={eventType} onChange={(e) => setEventType(e.target.value as CalendarEventType)}>
-            {EVENT_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.icon ? `${t.icon} ` : ''}
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Choices
+          label="Kind of schedule"
+          testId="event-type"
+          options={[...scheduleChoices(), ...LEGACY_TYPES.filter((t) => t.value === eventType)]}
+          value={eventType}
+          onChange={(v) => setEventType(v as CalendarEventType)}
+        />
 
-        {fixedDates && <p className="oli-hint">Changes apply to every date of this repeating event. To drop one date, use “Skip this occurrence”.</p>}
+        {fixedDates && <p className="oli-hint">Changes apply to every date of this repeating schedule. To drop one date, use “Skip this occurrence”.</p>}
         <fieldset className="cal-form-dates" disabled={fixedDates}>
         <div className="cal-form-row">
           <label className="cal-field">
@@ -172,40 +197,55 @@ export default function AddEventModal({
         </label>
         </fieldset>
 
+        {clashes.length > 0 && (
+          <p className="cal-notice cal-notice-error" role="alert" data-testid="overlap-warning">
+            You already have {clashes.slice(0, 3).map((c) => `“${c.title}”`).join(', ')} at this time. Change the time, or keep both.
+          </p>
+        )}
+
         {!editing && (
-          <div className="cal-form-row">
-            <label className="cal-field">
-              <span>Repeats</span>
-              <select value={repeat} onChange={(e) => setRepeat(e.target.value as typeof repeat)} data-testid="event-repeat">
-                <option value="">Does not repeat</option>
-                <option value="daily">Every day</option>
-                <option value="weekly">Every week</option>
-                <option value="monthly">Every month</option>
-                <option value="yearly">Every year</option>
-              </select>
-            </label>
+          <>
+            <Choices
+              label="Repeats"
+              testId="event-repeat"
+              options={[
+                { value: '', label: 'Does not repeat' },
+                { value: 'daily', label: 'Every day' },
+                { value: 'weekly', label: 'Every week' },
+                { value: 'monthly', label: 'Every month' },
+                { value: 'yearly', label: 'Every year' },
+              ]}
+              value={repeat}
+              onChange={(v) => setRepeat(v as typeof repeat)}
+            />
             {repeat && (
               <label className="cal-field">
                 <span>Until (optional)</span>
                 <input type="date" value={until} min={start.slice(0, 10)} onChange={(e) => setUntil(e.target.value)} data-testid="event-until" />
               </label>
             )}
-          </div>
+          </>
+        )}
+
+        <Choices
+          label="Remind me (tick one or more, or none)"
+          testId="event-reminder"
+          multiple
+          options={reminderChoices(reminders)}
+          value={reminders.map(String)}
+          onChange={(v) => setReminders(v.map(Number))}
+        />
+
+        {!editing && onScheduleWith && (
+          <label className="cal-field">
+            <span>Invite (usernames, optional)</span>
+            <input value={invitees} onChange={(e) => setInvitees(e.target.value)} placeholder="raj, priya" data-testid="event-invitees" />
+          </label>
         )}
 
         <label className="cal-field">
-          <span>Remind me</span>
-          <select
-            value={reminder === null ? '' : String(reminder)}
-            onChange={(e) => setReminder(e.target.value === '' ? null : Number(e.target.value))}
-            data-testid="event-reminder"
-          >
-            {REMINDER_CHOICES.map((c) => (
-              <option key={String(c.minutes)} value={c.minutes === null ? '' : String(c.minutes)}>
-                {c.label}
-              </option>
-            ))}
-          </select>
+          <span>Video call link (optional)</span>
+          <input value={video} onChange={(e) => setVideo(e.target.value)} placeholder="meet.jit.si/our-room" data-testid="event-video" />
         </label>
 
         <label className="cal-field">
@@ -225,7 +265,7 @@ export default function AddEventModal({
             Cancel
           </button>
           <button type="submit" className="cal-btn-primary" disabled={submitting || !title.trim()} data-testid="event-create">
-            {editing ? 'Save changes' : submitting ? 'Adding…' : 'Add to calendar'}
+            {editing ? 'Save changes' : submitting ? 'Adding…' : clashes.length > 0 ? 'Add anyway' : 'Add to calendar'}
           </button>
         </div>
       </form>

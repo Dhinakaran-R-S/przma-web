@@ -1,13 +1,16 @@
 'use client';
 
+import { avatarColor } from '@/lib/app-shell/avatar-color';
 import { nameFor, useNames } from '@/lib/app-shell/names';
-import { useCallback, useEffect, useState } from 'react';
+import { QUICK_LABELS, labelName, withStarterLabels } from '@/lib/backend/contact-labels';
+import ContactsTransfer from './ContactsTransfer';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   addContact,
+  addContactByNickname,
   addContactFromFollower,
   approveFollowRequest,
   cancelFollowRequest,
-  classifyContact,
   contactLabel,
   createContactType,
   denyFollowRequest,
@@ -20,9 +23,11 @@ import {
   listFollowing,
   listSentFollowRequests,
   listSuggestions,
+  labelsOf,
   removeContact,
   removeFollower,
   searchUsers,
+  setContactLabels,
   shortDid,
   unfollowUser,
   type Contact,
@@ -31,9 +36,11 @@ import {
   type Following,
   type FoundUser,
 } from '@/lib/backend/people';
+import { BackendError } from '@/lib/backend/gql';
 import { listThreads, type Thread } from '@/lib/backend/chat';
 import { usePresence } from '@/lib/app-shell/usePresence';
 import { OnlineDot, PRESENCE_RULE, PresenceText, isOnline } from '@/components/chat/Presence';
+import Choices from '@/components/app-shell/Choices';
 
 type Tab = 'contacts' | 'following' | 'followers' | 'requests' | 'find';
 const TABS: Tab[] = ['contacts', 'following', 'followers', 'requests', 'find'];
@@ -69,6 +76,11 @@ export default function PeopleContainer({ did, token, onMessage, head, initialTa
   const [searching, setSearching] = useState(false);
   const [moreResults, setMoreResults] = useState(false);
   const [newGroup, setNewGroup] = useState('');
+  const [labelFilter, setLabelFilter] = useState('');
+  const [byNickname, setByNickname] = useState('');
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [labelling, setLabelling] = useState<string | null>(null); // the contact whose labels are being ticked
+  const starterChecked = useRef(false);
 
   const load = useCallback(async () => {
     // Each list loads on its own, so one refused call doesn't blank the rest.
@@ -87,7 +99,14 @@ export default function PeopleContainer({ did, token, onMessage, head, initialTa
     // Only a convenience list: if the chats cannot be read, the tab simply has no such section.
     if (chats.status === 'fulfilled') setThreads(chats.value);
     if (c.status === 'fulfilled') setContacts(c.value);
-    if (t.status === 'fulfilled') setTypes(t.value);
+    if (t.status === 'fulfilled') {
+      setTypes(t.value);
+      // Favourite and Business are made for the person once, so they can be picked and used as filters at once.
+      if (!starterChecked.current) {
+        starterChecked.current = true;
+        void withStarterLabels(t.value, token).then((all) => all !== t.value && setTypes(all));
+      }
+    }
     if (s.status === 'fulfilled') setSuggestions(s.value);
     if (g.status === 'fulfilled') setFollowing(g.value);
     if (f.status === 'fulfilled') setFollowers(f.value);
@@ -141,7 +160,9 @@ export default function PeopleContainer({ did, token, onMessage, head, initialTa
     token
   );
   /** Online people first, otherwise by name. */
-  const sortedContacts = [...contacts].sort(
+  const sortedContacts = [...contacts]
+    .filter((c) => !labelFilter || labelsOf(c).some((l) => l.toLowerCase() === labelFilter))
+    .sort(
     (a, b) =>
       Number(isOnline(statuses.get(b.contactDid ?? ''))) - Number(isOnline(statuses.get(a.contactDid ?? ''))) ||
       contactLabel(a).localeCompare(contactLabel(b))
@@ -149,7 +170,7 @@ export default function PeopleContainer({ did, token, onMessage, head, initialTa
   const onlineCount = contacts.filter((c) => isOnline(statuses.get(c.contactDid ?? ''))).length;
   const avatar = (name: string, who: string | null | undefined) => (
     <span className="presence-anchor">
-      <span className="oli-member-avatar">{name.slice(0, 2).toUpperCase()}</span>
+      <span className="oli-member-avatar" style={{ background: avatarColor(name) }}>{name.slice(0, 2).toUpperCase()}</span>
       <OnlineDot presence={statuses.get(who ?? '')} />
     </span>
   );
@@ -244,25 +265,62 @@ export default function PeopleContainer({ did, token, onMessage, head, initialTa
                 {onlineCount} of {contacts.length} online. {PRESENCE_RULE}
               </p>
             )}
+            <form
+              style={{ display: 'flex', gap: 8, margin: '4px 0 10px' }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const nick = byNickname.trim().replace(/^@/, '').replace(/^did:przma:/, '');
+                if (!nick) return;
+                setByNickname('');
+                void act(async () => {
+                  try {
+                    // Added while a label is shown: the new contact gets that label.
+                    await addContactByNickname(nick, token, labelFilter ? [labelFilter] : []);
+                  } catch (err) {
+                    if (err instanceof BackendError && err.code === 'unknown_user') throw new Error(`No one is called “${nick}”. Check the nickname and try again.`);
+                    throw err;
+                  }
+                });
+              }}
+              data-testid="add-by-nickname"
+            >
+              <input className="oli-input" style={{ flex: 1 }} value={byNickname} onChange={(e) => setByNickname(e.target.value)} placeholder="Add a contact by nickname" aria-label="Add a contact by nickname" data-testid="nickname-input" />
+              <button className="oli-btn oli-btn-primary" type="submit" disabled={!byNickname.trim()} data-testid="nickname-add">Add</button>
+            </form>
+
+            {contacts.length > 0 && (
+              <div className="commons-kinds" role="group" aria-label="Show contacts labelled" style={{ marginBottom: 8 }}>
+                {[{ id: '', label: 'All' }, ...[...QUICK_LABELS, ...new Set(contacts.flatMap((x) => labelsOf(x).map((l) => l.toLowerCase())).filter((l) => !(QUICK_LABELS as readonly string[]).includes(l)))].map((l) => ({ id: l, label: labelName(l) }))].map((k) => (
+                  <button key={k.id || 'all'} type="button" className={`commons-kind${labelFilter === k.id ? ' active' : ''}`} aria-pressed={labelFilter === k.id} onClick={() => setLabelFilter(k.id)} data-testid={`label-filter-${k.id || 'all'}`}>
+                    {k.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {labelFilter && sortedContacts.length === 0 && <p className="oli-hint" data-testid="label-none">No contacts labelled {labelName(labelFilter)} yet. Choose a label on a contact to add it.</p>}
+
             {sortedContacts.map((c) => (
-              <div key={c.contactDid} className="oli-member-row" data-testid="contact-row">
+              <div key={c.contactDid} className="oli-member-row" data-testid="contact-row" style={{ flexWrap: 'wrap' }}>
                 {avatar(contactLabel(c), c.contactDid)}
                 <span className="oli-member-info">
                   <span className="oli-member-name">{contactLabel(c)}</span>
-                                    <PresenceText presence={statuses.get(c.contactDid ?? '')} />
+                  {c.nickname && <span className="oli-hint">@{c.nickname}</span>}
+                  {labelsOf(c).length > 0 && (
+                    <span className="contact-labels" data-testid="contact-labels">
+                      {labelsOf(c).map((l) => <span key={l} className="oli-role-pill">{labelName(l)}</span>)}
+                    </span>
+                  )}
+                  <PresenceText presence={statuses.get(c.contactDid ?? '')} />
                 </span>
                 {types.length > 0 && (
-                  <select
-                    className="oli-input"
-                    style={{ width: 'auto' }}
-                    value={c.contactType ?? ''}
-                    aria-label={`Group of ${contactLabel(c)}`}
-                    onChange={(e) => e.target.value && void act(() => classifyContact(c.contactDid!, e.target.value, token))}
-                    data-testid="contact-type"
+                  <button
+                    className="oli-btn oli-btn-sm"
+                    onClick={() => setLabelling((cur) => (cur === c.contactDid ? null : (c.contactDid ?? null)))}
+                    aria-expanded={labelling === c.contactDid}
+                    data-testid="contact-labels-edit"
                   >
-                    {!c.contactType && <option value="">No group</option>}
-                    {types.map((t) => <option key={t.name} value={t.name ?? ''}>{t.name}</option>)}
-                  </select>
+                    Labels
+                  </button>
                 )}
                 <button className="oli-btn oli-btn-sm" onClick={() => onMessage(shortDid(c.contactDid))} data-testid="contact-message">Message</button>
                 <button
@@ -272,6 +330,20 @@ export default function PeopleContainer({ did, token, onMessage, head, initialTa
                 >
                   Remove
                 </button>
+                {labelling === c.contactDid && (
+                  <div style={{ flexBasis: '100%' }}>
+                    <Choices
+                      compact
+                      hideLabel
+                      multiple
+                      label={`Labels of ${contactLabel(c)}`}
+                      testId="contact-type"
+                      options={types.map((t) => ({ value: t.name ?? '', label: labelName(t.name) }))}
+                      value={labelsOf(c)}
+                      onChange={(v) => void act(() => setContactLabels(c.contactDid!, v, token))}
+                    />
+                  </div>
+                )}
               </div>
             ))}
 
@@ -284,9 +356,14 @@ export default function PeopleContainer({ did, token, onMessage, head, initialTa
                 void act(() => createContactType(name, token));
               }}
             >
-              <input className="oli-input" style={{ flex: 1 }} value={newGroup} onChange={(e) => setNewGroup(e.target.value)} placeholder="New group, e.g. Family" aria-label="New contact group" data-testid="group-name" />
-              <button className="oli-btn" type="submit" disabled={!newGroup.trim()} data-testid="group-create">Add group</button>
+              <input className="oli-input" style={{ flex: 1 }} value={newGroup} onChange={(e) => setNewGroup(e.target.value)} placeholder="New label, e.g. Neighbours" aria-label="New contact label" data-testid="group-name" />
+              <button className="oli-btn" type="submit" disabled={!newGroup.trim()} data-testid="group-create">Add label</button>
             </form>
+
+            <button className="oli-btn oli-btn-sm" style={{ marginTop: 12 }} onClick={() => setTransferOpen((v) => !v)} aria-expanded={transferOpen} data-testid="contacts-transfer-toggle">
+              {transferOpen ? 'Hide import and export' : 'Import or export contacts'}
+            </button>
+            {transferOpen && <ContactsTransfer contacts={contacts} label={labelFilter} labels={types.map((t) => t.name ?? '').filter(Boolean)} token={token} onImported={() => void load()} />}
           </>
         )}
 

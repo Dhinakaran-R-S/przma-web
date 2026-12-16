@@ -1,6 +1,7 @@
 'use client';
 
 import { nameFor } from '@/lib/app-shell/names';
+import MessageCard, { isCard, type CardActions } from './MessageCard';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/app-shell/Icon';
 import { messageText, sentAtToDate, type Activity } from '@/lib/backend/chat';
@@ -45,6 +46,8 @@ export interface ConversationViewProps {
   onVoice?: (file: File, durationMs: number) => Promise<void>;
   /** Fetches a received file so a voice note can be played here. */
   onFetchFile?: (message: Activity) => Promise<Blob>;
+  /** The buttons of contact and invite cards; without it the cards are only shown. */
+  cardActions?: CardActions;
 }
 
 /** Plays a voice note or audio file: fetched when asked, then played by the browser. */
@@ -130,6 +133,7 @@ export default function ConversationView({
   onReact,
   onVoice,
   onFetchFile,
+  cardActions,
 }: ConversationViewProps) {
   const [recording, setRecording] = useState<Recording | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -341,10 +345,12 @@ export default function ConversationView({
               <div className="oli-msg-bubble-wrap">
               <div className={`oli-msg-bubble${pinned ? ' pinned' : ''}${hasMenu ? ' has-menu' : ''}`}>
                 {pinned && <div className="oli-msg-pinned-tag" data-testid="pinned-tag">Pinned</div>}
-                {m.content || m.text ? <div>{m.content || m.text}</div> : null}
+                {m.forwarded && <div className="msg-forwarded" data-testid="forwarded-tag">↪ Forwarded{m.forwardedFrom && m.forwardedFrom !== myDid ? ` from ${nameFor(m.forwardedFrom)}` : ''}</div>}
+                {/* A card replaces the plain text the backend adds for older apps. */}
+                {isCard(m) ? <MessageCard message={m} myDid={myDid} actions={cardActions} /> : m.content || m.text ? <div>{m.content || m.text}</div> : null}
                 {m.objectCas ? <div data-testid="attachment">{attachmentLabel(m)}</div> : null}
                 {m.objectCas && onFetchFile && (m.voice || m.mediaType === 'audio') ? <Player message={m} load={onFetchFile} /> : null}
-                {!m.content && !m.text && !m.objectCas ? messageText(m) : null}
+                {!m.content && !m.text && !m.objectCas && !isCard(m) ? messageText(m) : null}
               </div>
               {menuNode}
               </div>

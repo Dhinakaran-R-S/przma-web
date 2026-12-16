@@ -1,5 +1,6 @@
 'use client';
 
+import { VAULT_NAME } from '@/lib/labels';
 import { useState } from 'react';
 import Icon, { IconName } from './Icon';
 
@@ -9,12 +10,12 @@ import Icon, { IconName } from './Icon';
 export type OliTab = 'oli' | 'search' | 'vault' | 'circles' | 'commons' | 'notes' | 'time' | 'chat' | 'create' | 'activity' | 'notifications' | 'canvas' | 'calendar';
 
 const TABS: { key: OliTab; title: string; icon: IconName }[] = [
-  { key: 'oli', title: 'Home', icon: 'crown' },
-  { key: 'search', title: 'Search', icon: 'eye' },
+  { key: 'oli', title: 'Home', icon: 'home' },
+  { key: 'search', title: 'Search', icon: 'search' },
   // Talking to people first, then content, then planning.
   { key: 'chat', title: 'Chats', icon: 'comments' },
   { key: 'circles', title: 'Circles', icon: 'users' },
-  { key: 'vault', title: 'Vault', icon: 'lock' },
+  { key: 'vault', title: VAULT_NAME, icon: 'lock' },
   { key: 'commons', title: 'Commons', icon: 'globe' },
   { key: 'notes', title: 'Notes', icon: 'book-open' },
   { key: 'canvas', title: 'Canvas', icon: 'layout-grid' },

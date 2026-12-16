@@ -7,6 +7,7 @@ import { createDragAndDropPlugin } from '@schedule-x/drag-and-drop';
 import { createResizePlugin } from '@schedule-x/resize';
 import { createCurrentTimePlugin } from '@schedule-x/current-time';
 import { createScrollControllerPlugin } from '@schedule-x/scroll-controller';
+import { createCalendarControlsPlugin } from '@schedule-x/calendar-controls';
 import { createTimezoneSelectPlugin, translations as timezoneSelectTranslations } from '@schedule-x/timezone-select';
 import { useTheme } from '@/lib/app-shell/ThemeContext';
 // Side-effect import, not a named import: @schedule-x/calendar's own
@@ -32,13 +33,17 @@ import { calendarLabel, type CalendarInfo } from '@/lib/calendar/calendar-list';
 import { slotColors, slotMain } from '@/lib/calendar/calendar-palette';
 import { BROWSER_TIMEZONE, isoToZoned, allDayDate, temporalToIso, localeFirstDay, initialScrollTime } from '@/lib/calendar/schedule-x-dates';
 import AddEventModal from './AddEventModal';
+import PeopleScheduleModal from './PeopleScheduleModal';
 import EventDetailModal from './EventDetailModal';
 import InviteMemberModal, { type ShareRole } from './InviteMemberModal';
 import NewCalendarModal from './NewCalendarModal';
 import ManageCalendarsModal from './ManageCalendarsModal';
+import CalendarTools from './CalendarTools';
+import type { QuickAdd } from '@/lib/calendar/quick-add';
+import type { TrashEntry } from '@/lib/calendar/local-history';
 import './calendar.css';
 
-// Every calendar gets its own colour slot (calendar-palette.ts); holidays have theirs.
+// Every calendar gets its own color slot (calendar-palette.ts); holidays have theirs.
 const CALENDARS = {
   ...slotColors(),
   holiday: {
@@ -49,6 +54,15 @@ const CALENDARS = {
     darkColors: { main: '#f4a3a3', container: '#5c2020', onContainer: '#fde1e1' },
   },
 };
+
+/** The views, as buttons. The wide ones need more room than a phone has. */
+const VIEWS = [
+  { name: 'day', label: 'Day' },
+  { name: 'week', label: 'Week', wide: true },
+  { name: 'month-grid', label: 'Month', wide: true },
+  { name: 'month-agenda', label: 'Agenda' },
+  { name: 'list', label: 'List' },
+];
 
 /** Calendars the person switched off, remembered in this browser only. */
 const HIDDEN_KEY = 'przma.calendar.hidden';
@@ -70,7 +84,7 @@ function saveHidden(hidden: Set<string>) {
 
 /**
  * Schedule-X-based calendar screen. Shows every calendar the person can see on one
- * timeline (their own and the ones shared with them), each in its own colour, with a
+ * timeline (their own and the ones shared with them), each in its own color, with a
  * switch to hide any of them. Events can be added to any calendar the person may write
  * to; calendars they own can be shared, as a whole, with other people.
  */
@@ -81,13 +95,24 @@ export default function ScheduleXCalendarScreen({
   onUpdate,
   onDelete,
   onEdit,
+  onScheduleWith,
   liveNote,
   conflictError,
   calendars,
   onShare,
   onNewCalendar,
   invites,
+  tools,
+  undo,
 }: {
+  /** GraphQL calendar only: tasks and restoring from the trash. */
+  tools?: {
+    onAddTask: (title: string, day: string, calendarId: string) => Promise<void>;
+    onSetDone: (event: MergedCalendarEvent, done: boolean) => Promise<void>;
+    onRestore: (entry: TrashEntry) => Promise<void>;
+  };
+  /** The last change, while it can still be undone. */
+  undo?: { label: string; run: () => void } | null;
   did: string;
   events: MergedCalendarEvent[];
   /** Every calendar on the timeline. */
@@ -100,12 +125,16 @@ export default function ScheduleXCalendarScreen({
   onDelete: (eventId: string) => Promise<void>;
   /** Saves changes to an event's title, times and details; without it there is no Edit button. */
   onEdit?: (eventId: string, input: CreateEventInput) => Promise<void>;
+  /** Makes a schedule and invites people to it; without it there is no "Schedule with people" button. */
+  onScheduleWith?: (input: CreateEventInput, calendarId: string, guests: string[]) => Promise<string>;
   liveNote: string | null;
   conflictError?: string | null;
   /** GraphQL calendar only: enables guests, RSVP, skipping an occurrence and "Manage calendars". */
   invites?: { token: string; did: string; onChanged?: () => void };
 }) {
-  const [addModal, setAddModal] = useState<{ date: Date; allDay: boolean } | null>(null);
+  const [addModal, setAddModal] = useState<{ date: Date; allDay: boolean; draft?: QuickAdd } | null>(null);
+  /** A schedule opened from search that is not in the loaded range. */
+  const [peek, setPeek] = useState<MergedCalendarEvent | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const eventsRef = useRef<MergedCalendarEvent[]>([]);
   const [shareFor, setShareFor] = useState<CalendarInfo | null>(null);
@@ -134,12 +163,16 @@ export default function ScheduleXCalendarScreen({
   // see the events.set() comment below for why that matters here too.
   const locale = useMemo(() => (typeof navigator !== 'undefined' ? navigator.language : 'en-US'), []);
 
+  const [controls] = useState(() => createCalendarControlsPlugin());
+  const [view, setView] = useState(() => (typeof window !== 'undefined' && window.innerWidth >= 900 ? 'week' : 'day'));
+
   const calendarApp = useCalendarApp(
     {
       // Opens on Day at every width (the phone app's layout); Week, Month,
       // Schedule and Month+agenda are one tap away in the View dropdown.
       views: [createViewDay(), createViewWeek(), createViewMonthGrid(), createViewList(), createViewMonthAgenda()],
-      defaultView: 'day',
+      // A wide screen starts on the week, a phone on the day.
+      defaultView: typeof window !== 'undefined' && window.innerWidth >= 900 ? 'week' : 'day',
       selectedDate: Temporal.Now.plainDateISO(),
       events: [],
       locale,
@@ -165,6 +198,11 @@ export default function ScheduleXCalendarScreen({
       // done here since no specific language was requested.
       translations: timezoneSelectTranslations,
       callbacks: {
+        // The grid can change view by itself (a day tapped in Month, a narrow window): keep the buttons in step.
+        onRangeUpdate() {
+          const now = controls.getView?.();
+          if (now) setView(now);
+        },
         onEventClick(event) {
           setSelectedEventId(String(event.id));
         },
@@ -192,6 +230,7 @@ export default function ScheduleXCalendarScreen({
       createCurrentTimePlugin({ fullWeekWidth: true }),
       createScrollControllerPlugin({ initialScroll: initialScrollTime() }),
       createTimezoneSelectPlugin(),
+      controls,
     ]
   );
 
@@ -233,7 +272,7 @@ export default function ScheduleXCalendarScreen({
         }
         return {
           id: gridIdOf(ev),
-          title: ev.title,
+          title: ev.done ? `✅ ${ev.title}` : ev.title,
           start,
           end,
           calendarId: isHoliday ? 'holiday' : (slotOf.get(ev.calendar_id ?? '') ?? 'cal0'),
@@ -248,15 +287,39 @@ export default function ScheduleXCalendarScreen({
     );
   }, [calendarApp, events, hidden, slotOf]);
 
-  const selectedEvent = events.find((e) => gridIdOf(e) === selectedEventId) ?? null;
+  const selectedEvent = events.find((e) => gridIdOf(e) === selectedEventId) ?? (peek && gridIdOf(peek) === selectedEventId ? peek : null);
   const [editing, setEditing] = useState<MergedCalendarEvent | null>(null);
+  const [peopleOpen, setPeopleOpen] = useState(false);
   eventsRef.current = events;
+  const myCalendarIds = new Set(calendars.filter((c) => c.owned).map((c) => c.calendarId));
+  const busyEvents = events.filter((e) => !!e.calendar_id && myCalendarIds.has(e.calendar_id));
 
   return (
     <div className={`cal-page${isDark ? ' cal-dark' : ''}`}>
-      <div className="cal-header">
+      <div className="cal-top">
         <h1>Calendar</h1>
-        <p>Your time, and the calendars family and teams share with you. Tap any time to add an event.</p>
+        <div className="cal-top-right">
+        <div className="cal-views" role="group" aria-label="View">
+          {VIEWS.map((v) => (
+            <button
+              key={v.name}
+              type="button"
+              className={`${view === v.name ? 'is-on' : ''}${v.wide ? ' is-wide' : ''}`}
+              aria-pressed={view === v.name}
+              onClick={() => {
+                controls.setView(v.name);
+                setView(v.name);
+              }}
+              data-testid={`view-${v.name}`}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+          <button className="cal-add-btn" onClick={() => setAddModal({ date: new Date(), allDay: false })} disabled={writable.length === 0}>
+            + Add schedule
+          </button>
+        </div>
       </div>
 
       <div className="cal-toolbar">
@@ -286,7 +349,7 @@ export default function ScheduleXCalendarScreen({
             );
           })}
           <button className="cal-btn-secondary" onClick={() => setNewOpen(true)} data-testid="calendar-new">
-            + New calendar
+            + Calendar
           </button>
         </div>
 
@@ -296,11 +359,31 @@ export default function ScheduleXCalendarScreen({
           </button>
         )}
 
-        <button className="cal-add-btn" onClick={() => setAddModal({ date: new Date(), allDay: false })} disabled={writable.length === 0}>
-          + Add event
-        </button>
+        {onScheduleWith && invites && writable.length > 0 && (
+          <button className="cal-btn-secondary" onClick={() => setPeopleOpen(true)} data-testid="schedule-with-people">
+            Schedule with people
+          </button>
+        )}
       </div>
 
+      {tools && invites && (
+        <CalendarTools
+          did={invites.did}
+          token={invites.token}
+          events={events}
+          calendars={calendars}
+          onDraft={(draft) => setAddModal({ date: draft.start, allDay: draft.allDay, draft })}
+          onOpen={(e) => { setPeek(e); setSelectedEventId(gridIdOf(e)); }}
+          {...tools}
+        />
+      )}
+
+      {undo && (
+        <p className="cal-notice cal-notice-info cal-undo" role="status">
+          {undo.label}
+          <button type="button" className="cal-btn-secondary" onClick={undo.run} data-testid="undo">Undo</button>
+        </p>
+      )}
       {liveNote && <p className="cal-notice cal-notice-info">🔔 {liveNote}</p>}
       {conflictError && <p className="cal-notice cal-notice-error">⚠ {conflictError}</p>}
 
@@ -310,7 +393,7 @@ export default function ScheduleXCalendarScreen({
 
       <button
         className="cal-fab"
-        aria-label="Add event"
+        aria-label="Add schedule"
         onClick={() => setAddModal({ date: new Date(), allDay: false })}
         disabled={writable.length === 0}
       >
@@ -321,15 +404,23 @@ export default function ScheduleXCalendarScreen({
         <AddEventModal
           initialDate={addModal.date}
           initialAllDay={addModal.allDay}
+          draft={addModal.draft}
+          busyEvents={busyEvents}
+          onScheduleWith={onScheduleWith}
           calendars={writable}
           onSubmit={onCreate}
           onClose={() => setAddModal(null)}
         />
       )}
 
+      {peopleOpen && onScheduleWith && invites && (
+        <PeopleScheduleModal calendars={writable} did={invites.did} token={invites.token} onSubmit={onScheduleWith} onClose={() => setPeopleOpen(false)} />
+      )}
+
       {editing && (
         <AddEventModal
           editing={editing}
+          busyEvents={busyEvents}
           initialDate={new Date(editing.start_at)}
           initialAllDay={!!editing.all_day}
           calendars={calendars.filter((c) => c.calendarId === editing.calendar_id)}

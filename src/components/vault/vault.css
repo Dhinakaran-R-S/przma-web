@@ -3,7 +3,7 @@
    Glassmorphic · Dark-first · Calm · WCAG AA verified
    ───────────────────────────────────────────────────────────────────────────
    Every text/background pair below was computed against WCAG 2.1 and passes
-   AA (>=4.5:1) on BOTH themes. Do not hand-tweak a colour without re-checking
+   AA (>=4.5:1) on BOTH themes. Do not hand-tweak a color without re-checking
    its ratio — three tokens in the previous system silently failed:
      --text-muted   2.47:1 dark / 2.19:1 light  (unreadable)
      --accent       2.97:1 on light             (unreadable links/labels)
@@ -56,7 +56,7 @@
 
   /* Hues — one source of truth. Semantic hues are deliberately harmonised
      with the iris primary (teal-leaning green, rose-leaning red) rather than
-     stock framework colours, which clash against an indigo canvas. */
+     stock framework colors, which clash against an indigo canvas. */
   --accent-h: 252;  --accent-s: 95%;
   --info-h:   192;
   --green-h:  158;
@@ -255,7 +255,7 @@ input, select, textarea {
 /* Placeholder must stay legible — it is real information, not decoration */
 ::placeholder { color: var(--text-muted); opacity: 1; }
 
-/* Selection in brand colour rather than the OS default blue */
+/* Selection in brand color rather than the OS default blue */
 ::selection {
   background: var(--accent-glow);
   color: var(--text);
@@ -3100,7 +3100,7 @@ body {
 
 /* ─── Reduced motion ───────────────────────────────────────────────────────
    Respects the OS-level "reduce motion" setting. Transforms and animations
-   are what trigger vestibular discomfort, so those are neutralised; colour
+   are what trigger vestibular discomfort, so those are neutralised; color
    and opacity fades are kept (brief, and they preserve the sense of state
    change that makes the UI feel responsive rather than broken). */
 @media (prefers-reduced-motion: reduce) {
@@ -3153,7 +3153,7 @@ body {
   }
 }
 
-/* Windows High Contrast Mode — system colours must win outright */
+/* Windows High Contrast Mode — system colors must win outright */
 @media (forced-colors: active) {
   .btn, .btn-primary, .file-card, .nav-item, .card {
     border: 1px solid ButtonBorder;
@@ -3378,8 +3378,8 @@ input, select, textarea,
   background-attachment: fixed;
 }
 
-/* ─── Status colour usage ──────────────────────────────────────────────────
-   Colour is never the ONLY signal — pair with an icon/label in markup.
+/* ─── Status color usage ──────────────────────────────────────────────────
+   Color is never the ONLY signal — pair with an icon/label in markup.
    These are the AA-verified values from the token layer. */
 .badge-success, .status-synced { color: var(--green); background: var(--green-soft); }
 .badge-error,   .status-failed { color: var(--red);   background: var(--red-soft); }

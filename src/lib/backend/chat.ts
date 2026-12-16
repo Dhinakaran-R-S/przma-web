@@ -26,8 +26,9 @@ export const circleThreadKey = (circleId: string): string => `c_${circleId}`;
 
 const notNull = <T>(v: T | null | undefined): v is T => v != null;
 
-export async function listThreads(token: string): Promise<Thread[]> {
-  const rows = await callOperation('threads', {}, token);
+/** The chat list; with `label`, only direct chats with people I labelled so (family, friend, ...). */
+export async function listThreads(token: string, label?: string): Promise<Thread[]> {
+  const rows = await callOperation('threads', label ? { label } : {}, token);
   return (rows ?? []).filter(notNull);
 }
 
@@ -156,6 +157,44 @@ export async function sendDirectFile(
   });
 }
 
+/** Sends a person's contact card to someone. */
+export async function shareContact(toDid: string, contactDid: string, token: string): Promise<Activity> {
+  const sent = await callOperation('shareContact', { toDid, contactDid }, token);
+  if (!sent) throw new Error('shareContact returned nothing');
+  return sent;
+}
+
+/** Sends a copy of one message to a person or to a circle. */
+export async function forwardMessage(threadKey: string, msgId: string, to: { toDid: string } | { circleId: string }, token: string): Promise<Activity> {
+  const sent = await callOperation('forwardMessage', { threadKey, msgId, ...to }, token).catch((err) => {
+    // A file can only be forwarded from my own vault.
+    if (/not_found|forbidden|blob|cas/i.test(err instanceof Error ? err.message : '')) throw new Error('This could not be forwarded. For a file, use “Save file” first, then forward it.');
+    throw err;
+  });
+  if (!sent) throw new Error('forwardMessage returned nothing');
+  return sent;
+}
+
+/** Runs one send for each target; one failing does not stop the others. */
+export async function sendToEach<T>(targets: string[], send: (target: string) => Promise<T>): Promise<{ done: T[]; failed: { target: string; reason: string }[] }> {
+  const done: T[] = [];
+  const failed: { target: string; reason: string }[] = [];
+  for (const target of targets) {
+    try {
+      done.push(await send(target));
+    } catch (err) {
+      failed.push({ target, reason: err instanceof Error ? err.message : String(err) });
+    }
+  }
+  return { done, failed };
+}
+
+/** "Forwarded to 3." plus a line for each one that did not get it; nothing to say (null) when all went through quietly. */
+export function sendSummary(verb: string, count: number, failed: { target: string; reason: string }[], nameOf: (target: string) => string): string | null {
+  if (failed.length === 0) return null;
+  return [`${verb} to ${count}.`, ...failed.map((f) => `Not sent to ${nameOf(f.target)}: ${f.reason}`)].join('\n');
+}
+
 /** Marks every chat as read. */
 export async function markAllRead(token: string): Promise<boolean> {
   const done = (await callOperation('markAllRead', {}, token)) ?? false;
@@ -232,5 +271,5 @@ export function normalizeDid(input: string): string | null {
 
 /** A short label for a thread in the list. */
 export function threadTitle(t: Thread): string {
-  return t.title || t.peerDid || (t.kind === 'system' ? 'Notifications' : t.threadKey) || 'Conversation';
+  return t.title || t.peerName || t.peerDid?.replace(/^did:przma:/, '') || (t.kind === 'system' ? 'Notifications' : t.threadKey) || 'Conversation';
 }

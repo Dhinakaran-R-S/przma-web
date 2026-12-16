@@ -9,6 +9,7 @@
 import type { CalendarEvent, CalendarEventType } from './calendar-client';
 import type { IndividualCalendarEvent } from './individual-calendar-client';
 import type { GqlCalendarEvent } from './graphql-calendar-client';
+import { TASK_DONE } from './extras';
 
 export type CalendarSource = 'family' | 'individual';
 
@@ -38,6 +39,16 @@ export interface MergedCalendarEvent {
   my_note?: string;
   /** GraphQL calendars only: minutes before the start at which people are reminded. */
   reminders?: number[];
+  /** GraphQL calendars only: notes everyone on the schedule can read. */
+  notes?: string;
+  /** GraphQL calendars only: the repeat rule and the series' own first start and end. */
+  recurrence?: GqlCalendarEvent['recurrence'];
+  series_start?: string;
+  series_end?: string;
+  /** Who last changed it. */
+  edited_by?: string;
+  /** A task that has been ticked off. */
+  done?: boolean;
 }
 
 export function fromFamilyEvent(e: CalendarEvent): MergedCalendarEvent {
@@ -58,7 +69,7 @@ export function fromFamilyEvent(e: CalendarEvent): MergedCalendarEvent {
   };
 }
 
-const KNOWN_EVENT_TYPES: CalendarEventType[] = ['birthday', 'appointment', 'scientific', 'astrological'];
+const KNOWN_EVENT_TYPES: CalendarEventType[] = ['meeting', 'appointment', 'birthday', 'anniversary', 'travel', 'task', 'personal', 'class', 'exam', 'reminder', 'holiday', 'scientific', 'astrological'];
 
 // Maps the pulled GraphQL/LanceDB backend's event shape into the same
 // MergedCalendarEvent the UI already renders. That backend has no
@@ -71,9 +82,10 @@ const KNOWN_EVENT_TYPES: CalendarEventType[] = ['birthday', 'appointment', 'scie
 // absent — this schema never computed those, so there's nothing to
 // read back for them.
 export function fromGqlEvent(e: GqlCalendarEvent, source: CalendarSource): MergedCalendarEvent {
-  const eventType = KNOWN_EVENT_TYPES.includes(e.category as CalendarEventType)
-    ? (e.category as CalendarEventType)
-    : 'standard';
+  const done = e.category === TASK_DONE;
+  // `scheduleType` is the kind; schedules made before it existed (and the old science kinds) only have the category.
+  const kind = (e.scheduleType && e.scheduleType !== 'other' ? e.scheduleType : e.category) as CalendarEventType;
+  const eventType: CalendarEventType = done ? 'task' : KNOWN_EVENT_TYPES.includes(kind) ? kind : 'standard';
 
   return {
     id: e.eventId,
@@ -92,6 +104,12 @@ export function fromGqlEvent(e: GqlCalendarEvent, source: CalendarSource): Merge
     location: e.location ?? '',
     description: e.description ?? '',
     reminders: e.reminders ?? [],
+    notes: e.notes ?? '',
+    recurrence: e.recurrence,
+    series_start: e.startsAt,
+    series_end: e.endsAt ?? e.startsAt,
+    edited_by: e.editedBy ?? '',
+    done,
   };
 }
 

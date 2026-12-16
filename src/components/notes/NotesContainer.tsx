@@ -141,11 +141,11 @@ export default function NotesContainer({ did }: { did: string }) {
     <div className="oli-content-inner" data-testid="notes-status" data-status={status}>
       <div className="oli-screen-head">
         <h1>Notes</h1>
-        <p>Real-time, CRDT-backed, stored locally via pzdb</p>
+        <p>Write things down and find them again.</p>
       </div>
 
-      <div style={{ display: 'flex', gap: 16, padding: '12px 9px 0', height: 'calc(100% - 60px)' }}>
-        <div style={{ width: 240, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="notes-split" style={{ display: 'flex', gap: 16, padding: '12px 9px 0', height: 'calc(100% - 60px)' }}>
+        <div className="notes-list" style={{ width: 240, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <button className="ghost-btn" onClick={createNote} data-testid="new-note-button">
             + New note
           </button>
@@ -153,6 +153,7 @@ export default function NotesContainer({ did }: { did: string }) {
           {notes.length === 0 ? (
             <div className="empty" style={{ padding: '24px 8px' }}>
               <p>No notes yet</p>
+              <button type="button" className="ghost-btn" onClick={createNote}>Write your first note</button>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, overflowY: 'auto' }}>
@@ -192,7 +193,7 @@ export default function NotesContainer({ did }: { did: string }) {
           )}
         </div>
 
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className={`notes-pane${selectedId ? '' : ' is-empty'}`} style={{ flex: 1, minWidth: 0 }}>
           {selectedId ? (
             <div key={selectedId} style={{ display: 'flex', flexDirection: 'column', gap: 8, height: '100%' }}>
               <input
@@ -214,7 +215,7 @@ export default function NotesContainer({ did }: { did: string }) {
             </div>
           ) : (
             <div className="empty" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <p>Select a note, or create a new one</p>
+              <p>Pick a note on the left to read or edit it, or start a new one.</p>
             </div>
           )}
         </div>

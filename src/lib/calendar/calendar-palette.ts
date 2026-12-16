@@ -2,9 +2,9 @@
  * calendar-palette.ts
  * ───────────────────
  * Every calendar a person can see (their own and the ones shared with them) gets its
- * own colour on the grid. The grid library takes its colours once, at start, so a fixed
- * set of colour "slots" is registered up front and each calendar is given a slot: the
- * one nearest to the colour the owner chose, never the same slot twice while slots last.
+ * own color on the grid. The grid library takes its colors once, at start, so a fixed
+ * set of color "slots" is registered up front and each calendar is given a slot: the
+ * one nearest to the color the owner chose, never the same slot twice while slots last.
  */
 
 const BASE = [
@@ -36,7 +36,7 @@ export interface Slot {
 
 export const SLOTS: Slot[] = BASE.map((main, i) => ({ key: `cal${i}`, main }));
 
-/** The grid library's own colour table: a soft chip in light mode, a deeper one in dark mode. */
+/** The grid library's own color table: a soft chip in light mode, a deeper one in dark mode. */
 export function slotColors(): Record<
   string,
   { colorName: string; lightColors: { main: string; container: string; onContainer: string }; darkColors: { main: string; container: string; onContainer: string } }
@@ -62,7 +62,7 @@ const isHex = (c: string | null | undefined): c is string => !!c && /^#[0-9a-fA-
 
 /**
  * calendarId → slot key. Calendars are served in the order given, each taking the unused
- * slot nearest to its own colour (or the next free one when it has none).
+ * slot nearest to its own color (or the next free one when it has none).
  */
 export function assignSlots(calendars: { calendarId: string; color?: string | null }[]): Record<string, string> {
   const taken = new Set<string>();

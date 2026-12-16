@@ -5,6 +5,7 @@ export default function AppHeader({
   onToggleTheme,
   onOpenDrawer,
   onBack,
+  onSearch,
   name,
   plan,
   planCode,
@@ -19,21 +20,28 @@ export default function AppHeader({
   onToggleTheme: () => void;
   onOpenDrawer: () => void;
   onBack: () => void;
+  /** Opens search everywhere (also Ctrl+K). */
+  onSearch?: () => void;
 }) {
   return (
     <header className="oli-header">
       <button className="oli-header-btn" onClick={onBack} title="Home" aria-label="Home">
-        <Icon name="arrow-left" size={15} />
+        <Icon name="home" size={18} />
       </button>
 
       <span className="oli-logo oli-logo-font">Oli</span>
 
       <div className="oli-header-right">
+        {onSearch && (
+          <button className="oli-header-btn" onClick={onSearch} title="Search (Ctrl+K)" aria-label="Search" data-testid="header-search">
+            <Icon name="search" size={18} />
+          </button>
+        )}
         {name && (
           <button className="oli-user-chip" onClick={onOpenPlans} title={plan ? `${name} · ${plan} plan` : name} aria-label={plan ? `${name}, ${plan} plan` : name} data-testid="user-chip">
             <span className="oli-user-initial" aria-hidden="true">{name.slice(0, 1)}</span>
             <span className="oli-user-name" data-testid="user-chip-name">{name}</span>
-            {plan && <span className={`oli-plan-pill plan-${planCode ?? 'free'}`} data-testid="user-chip-plan">{plan}</span>}
+            {plan && <span className={`oli-plan-pill plan-${planCode || 'individual'}`} data-testid="user-chip-plan">{plan}</span>}
           </button>
         )}
         <button className="oli-header-btn" onClick={onToggleTheme} title="Toggle theme" aria-label="Toggle theme">

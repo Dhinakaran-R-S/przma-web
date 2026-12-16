@@ -18,6 +18,7 @@ import {
   type FileShareLink,
   type LinkAudience,
 } from '@/lib/backend/file-sharing';
+import Choices from '@/components/app-shell/Choices';
 
 type Way = 'commons' | 'circle' | 'link';
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -141,10 +142,7 @@ export default function ShareFileModal({ fileId, name, token, onClose, onDone }:
           {way === 'circle' && (
             <>
               <p className="oli-hint">The file is posted in the circle; its members can open it from the chat.</p>
-              <select className="oli-input" value={circleId} onChange={(e) => setCircleId(e.target.value)} aria-label="Circle" data-testid="share-circle-select">
-                <option value="">Choose a circle…</option>
-                {circles.map((c) => <option key={c.circleId} value={c.circleId ?? ''}>{c.name}</option>)}
-              </select>
+              <Choices label="Circle" testId="share-circle-select" options={circles.map((c) => ({ value: c.circleId ?? '', label: c.name ?? 'Circle' }))} value={circleId} onChange={setCircleId} />
               <input className="oli-input" style={{ marginTop: 8, width: '100%' }} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Add a message (optional)" aria-label="Message" data-testid="share-caption" />
               <button className="oli-btn oli-btn-primary" style={{ marginTop: 10 }} disabled={busy || !circleId} onClick={() => void toCircle()} data-testid="share-circle-go">Post in circle</button>
             </>
@@ -153,25 +151,25 @@ export default function ShareFileModal({ fileId, name, token, onClose, onDone }:
           {way === 'link' && (
             <>
               <p className="oli-hint">Only signed-in PRZMA users can open the link, and only the people you choose below.</p>
-              <label className="oli-hint" htmlFor="share-audience">Who can open it</label>
-              <select id="share-audience" className="oli-input" value={audience} onChange={(e) => setAudience(e.target.value as LinkAudience)} data-testid="share-audience">
-                <option value="przma_users">Any signed-in PRZMA user</option>
-                <option value="circle">Members of one circle</option>
-                <option value="user">One person</option>
-              </select>
+              <Choices
+                label="Who can open it"
+                testId="share-audience"
+                options={[
+                  { value: 'przma_users', label: 'Any signed-in PRZMA user' },
+                  { value: 'circle', label: 'Members of one circle' },
+                  { value: 'user', label: 'One person' },
+                ]}
+                value={audience}
+                onChange={(v) => setAudience(v as LinkAudience)}
+              />
               {audience === 'circle' && (
-                <select className="oli-input" style={{ marginTop: 8 }} value={circleId} onChange={(e) => setCircleId(e.target.value)} aria-label="Circle" data-testid="share-link-circle">
-                  <option value="">Choose a circle…</option>
-                  {circles.map((c) => <option key={c.circleId} value={c.circleId ?? ''}>{c.name}</option>)}
-                </select>
+                <Choices label="Circle" testId="share-link-circle" options={circles.map((c) => ({ value: c.circleId ?? '', label: c.name ?? 'Circle' }))} value={circleId} onChange={setCircleId} />
               )}
               {audience === 'user' && (
                 <input className="oli-input" style={{ marginTop: 8, width: '100%' }} value={who} onChange={(e) => setWho(e.target.value)} placeholder="Username" aria-label="Username" data-testid="share-link-user" />
               )}
-              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                <select className="oli-input" value={hours} onChange={(e) => setHours(Number(e.target.value))} aria-label="Expires after" data-testid="share-expiry">
-                  {EXPIRY.map((o) => <option key={o.hours} value={o.hours}>Expires in {o.label}</option>)}
-                </select>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+                <Choices label="Expires after" testId="share-expiry" options={EXPIRY.map((o) => ({ value: String(o.hours), label: o.label }))} value={String(hours)} onChange={(v) => setHours(Number(v))} />
                 <input className="oli-input" type="number" min={1} value={maxDownloads} onChange={(e) => setMaxDownloads(e.target.value)} placeholder="Download limit (optional)" aria-label="Download limit" data-testid="share-max" />
               </div>
               <button className="oli-btn oli-btn-primary" style={{ marginTop: 10 }} disabled={busy} onClick={() => void makeLink()} data-testid="share-link-go">Create link</button>

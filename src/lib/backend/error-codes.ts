@@ -19,6 +19,16 @@ const FRIENDLY: Record<string, string> = {
   endpoint_not_registered: 'This feature is switched off right now.',
   endpoint_disabled: 'This feature is switched off right now.',
   unauthorized: 'Your sign-in is no longer valid. Please sign in again.',
+  payment_required: 'Payment needed: this plan has to be paid for before you can switch to it.',
+  unknown_plan: 'That plan does not exist.',
+  invalid_color: 'Colors must be written like #2B6CB0.',
+  invalid_schedule_type: 'That kind of schedule is not accepted.',
+  unknown_user: 'No one is called that. Check the nickname and try again.',
+  cannot_add_yourself: 'That is you.',
+  too_many_labels: 'A contact can have at most 10 labels.',
+  no_targets: 'Choose at least one person or circle.',
+  too_many_targets: 'At most 50 people and circles at a time.',
+  message_deleted: 'That message has been deleted.',
 };
 
 /** Codes the app acts on elsewhere (sign-out, registration), so their text is left as the backend wrote it. */

@@ -1,7 +1,10 @@
 'use client';
 
+import { avatarColor } from '@/lib/app-shell/avatar-color';
 import { nameFor, useNames } from '@/lib/app-shell/names';
 import InviteLinksDialog from './InviteLinksDialog';
+import PickRecipients from '@/components/chat/PickRecipients';
+import type { CardActions } from '@/components/chat/MessageCard';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from '@/components/app-shell/Icon';
 import ConversationView, { type MessageAction } from '@/components/chat/ConversationView';
@@ -12,6 +15,9 @@ import {
   mergeMessages,
   toChronological,
   type Activity,
+  forwardMessage,
+  sendSummary,
+  sendToEach,
 } from '@/lib/backend/chat';
 import {
   ASSIGNABLE_ROLES,
@@ -50,9 +56,10 @@ import {
   type CircleMember,
   type CircleVisibility,
   type PublicCircle,
+  shareCircleInvite,
 } from '@/lib/backend/circles';
 import { downloadAttachment, fetchAttachment } from '@/lib/backend/attachments';
-import { contactLabel, listContacts, type Contact } from '@/lib/backend/people';
+import { addContact, contactLabel, listContacts, type Contact } from '@/lib/backend/people';
 import { useBackendSubscription } from '@/lib/backend/useBackendSubscription';
 import { useFallbackPoll } from '@/lib/backend/useFallbackPoll';
 import { reactToMessage } from '@/lib/backend/chat-extra';
@@ -63,6 +70,9 @@ import { unreadChanged } from '@/lib/backend/unread-events';
 import { usePresence } from '@/lib/app-shell/usePresence';
 import { OnlineDot, PresenceText } from '@/components/chat/Presence';
 import { noteAction } from '@/lib/note-action';
+import Choices from '@/components/app-shell/Choices';
+
+const VISIBILITY_CHOICES = CIRCLE_VISIBILITY.map((v) => ({ value: v, label: v === 'private' ? 'Private — invite only' : 'Public — anyone can follow' }));
 
 const initials = (name: string | null | undefined) => (name ?? '?').trim().slice(0, 2).toUpperCase() || '?';
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -76,6 +86,8 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
   const [notice, setNotice] = useState<string | null>(null);
   const [selected, setSelected] = useState<Circle | null>(null);
   const [showLinks, setShowLinks] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const [forwarding, setForwarding] = useState<string | null>(null); // the message being forwarded
   const [tab, setTab] = useState<'chat' | 'members'>('chat');
   const [messages, setMessages] = useState<Activity[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -205,6 +217,15 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
       setError(message(err));
     }
   }
+
+  const cards: CardActions = {
+    addContact: async (who) => void (await addContact(who, token)),
+    join: async (code) => {
+      const res = await joinCircle(code, token);
+      void loadLists();
+      return res.status ?? 'active';
+    },
+  };
 
   async function loadEarlier() {
     if (!selected?.circleId || messages.length === 0) return;
@@ -337,6 +358,7 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
     if (!circleId || !id) return [];
     const mine = m.direction === 'out' || m.actorDid === did;
     const list: MessageAction[] = [];
+    if (!id.startsWith('pending-')) list.push({ key: 'forward', label: 'Forward', run: async () => setForwarding(id) });
     if (m.objectCas) {
       list.push({ key: 'download', label: 'Download', run: () => downloadAttachment(circleThreadKey(circleId), id, m.objectName, token) });
     }
@@ -431,11 +453,50 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
           )}
         </div>
 
-        {selected.inviteCode && manager && (
+        {manager && (
           <div className="oli-invite-row" style={{ padding: '0 15px' }}>
-            <span className="oli-invite-label">Invite code</span> <code className="oli-invite-code" data-testid="invite-code">{selected.inviteCode}</code>
-            <button className="oli-btn oli-btn-sm" style={{ marginLeft: 8 }} onClick={() => setShowLinks(true)} data-testid="invite-links-open">Invite links</button>
+            {selected.inviteCode && (
+              <>
+                <span className="oli-invite-label">Invite code</span> <code className="oli-invite-code" data-testid="invite-code">{selected.inviteCode}</code>
+                <button className="oli-btn oli-btn-sm" style={{ marginLeft: 8 }} onClick={() => setShowLinks(true)} data-testid="invite-links-open">Invite links</button>
+              </>
+            )}
+            <button className="oli-btn oli-btn-sm oli-btn-primary" style={{ marginLeft: 8 }} onClick={() => setInviting(true)} data-testid="invite-send">Send invite in PRZMA</button>
           </div>
+        )}
+        {inviting && selected.circleId && (
+          <PickRecipients
+            title={`Invite to ${selected.name ?? 'this circle'}`}
+            confirmLabel="Send invite"
+            token={token}
+            multiple
+            exclude={[did, selected.circleId]}
+            onConfirm={async (to) => {
+              const res = await shareCircleInvite(selected.circleId!, to, token);
+              const nameOfTarget = (t: string) => circles.find((c) => c.circleId === t)?.name ?? nameOf(t);
+              return [`Invite sent to ${res.sent}.`, ...res.failed.map((f) => `Not sent to ${nameOfTarget(f.target)}: ${f.reason.replace(/_/g, ' ')}.`)].join('\n');
+            }}
+            onClose={() => setInviting(false)}
+          />
+        )}
+        {forwarding && selected.circleId && (
+          <PickRecipients
+            title="Forward to"
+            confirmLabel="Forward"
+            token={token}
+            multiple
+            exclude={[did]}
+            onConfirm={async ({ dids, circleIds }) => {
+              const { done, failed } = await sendToEach([...dids, ...circleIds.map((c) => `c:${c}`)], (t) =>
+                forwardMessage(circleThreadKey(selected.circleId!), forwarding, t.startsWith('c:') ? { circleId: t.slice(2) } : { toDid: t }, token)
+              );
+              const here = done.filter((s) => s.threadKey === circleThreadKey(selected.circleId!));
+              if (here.length) setMessages((cur) => mergeMessages(cur, here));
+              if (done.length) setNotice(`Forwarded to ${done.length}.`);
+              return sendSummary('Forwarded', done.length, failed, (t) => (t.startsWith('c:') ? (circles.find((c) => c.circleId === t.slice(2))?.name ?? 'a circle') : nameOf(t))) ?? undefined;
+            }}
+            onClose={() => setForwarding(null)}
+          />
         )}
         {showLinks && selected && (
           <InviteLinksDialog circleId={selected.circleId ?? ''} circleName={selected.name ?? 'this circle'} token={token} onClose={() => setShowLinks(false)} />
@@ -466,6 +527,7 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
               loadingMore={loadingMore}
               onLoadMore={loadEarlier}
               messageActions={messageActions}
+              cardActions={cards}
               pinnedIds={pinned}
               onAttach={canPost(selected.myRole) ? attach : undefined}
               onVoice={
@@ -500,11 +562,8 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
               const inCircle = new Set(members.map((m) => m.memberDid));
               const candidates = contacts.filter((c) => c.contactDid && !inCircle.has(c.contactDid));
               return candidates.length > 0 ? (
-                <div style={{ display: 'flex', gap: 8, margin: '4px 0 10px' }} data-testid="add-member">
-                  <select className="oli-input" style={{ flex: 1 }} value={toAdd} onChange={(e) => setToAdd(e.target.value)} aria-label="Add a contact to this circle" data-testid="add-member-select">
-                    <option value="">Add one of your contacts…</option>
-                    {candidates.map((c) => <option key={c.contactDid} value={c.contactDid!}>{contactLabel(c)}</option>)}
-                  </select>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 8, margin: '4px 0 10px' }} data-testid="add-member">
+                  <Choices label="Add one of your contacts" testId="add-member-select" options={candidates.map((c) => ({ value: c.contactDid!, label: contactLabel(c) }))} value={toAdd} onChange={setToAdd} />
                   <button
                     className="oli-btn oli-btn-primary"
                     disabled={!toAdd}
@@ -527,7 +586,7 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
               return (
                 <div key={m.memberDid} className="oli-member-row" data-testid="member-row">
                   <span className="presence-anchor">
-                    <span className="oli-member-avatar">{initials(nameOf(m.memberDid))}</span>
+                    <span className="oli-member-avatar" style={{ background: avatarColor(nameOf(m.memberDid)) }}>{initials(nameOf(m.memberDid))}</span>
                     {!self && <OnlineDot presence={statuses.get(m.memberDid ?? '')} />}
                   </span>
                   <span className="oli-member-info">
@@ -535,16 +594,15 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
                     {!self && <PresenceText presence={statuses.get(m.memberDid ?? '')} />}
                   </span>
                   {owner && target ? (
-                    <select
-                      className="oli-input"
-                      style={{ width: 'auto' }}
+                    <Choices
+                      compact
+                      hideLabel
+                      label={`Role of ${nameOf(m.memberDid)}`}
+                      testId="role-select"
+                      options={ASSIGNABLE_ROLES.map((r) => ({ value: r, label: r }))}
                       value={m.role ?? 'member'}
-                      aria-label={`Role of ${nameOf(m.memberDid)}`}
-                      onChange={(e) => void manage(() => setMemberRole(selected.circleId!, m.memberDid!, e.target.value as AssignableRole, token))}
-                      data-testid="role-select"
-                    >
-                      {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-                    </select>
+                      onChange={(v) => void manage(() => setMemberRole(selected.circleId!, m.memberDid!, v as AssignableRole, token))}
+                    />
                   ) : (
                     <span className="oli-role-pill">{m.role}</span>
                   )}
@@ -635,29 +693,38 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
             <p>A circle is a shared space for your family or team. Create one, or join with an invite code or link.</p>
           </div>
         )}
-        {circles.map((c) => (
-          <button key={c.circleId} className="oli-circle-card" onClick={() => void openCircle(c)} data-testid="circle-row">
-            <span className="oli-circle-avatar">{initials(c.name)}</span>
-            <span className="oli-circle-card-body">
-              <span className="oli-circle-card-name">{c.name}</span>
-              <span className="oli-circle-card-meta">
-                {c.myStatus === 'pending' ? 'Waiting for approval' : `${c.memberCount ?? 0} members`}
-                {c.myRole && <span className="oli-role-pill">{c.myRole}</span>}
+        {circles.length > 0 && <div className="oli-section-title">Your circles · {circles.length}</div>}
+        <div className="circle-grid">
+          {circles.map((c) => (
+            <button key={c.circleId} className="oli-circle-card" onClick={() => void openCircle(c)} data-testid="circle-row">
+              <span className="oli-circle-avatar" style={{ background: avatarColor(c.name ?? '') }}>{initials(c.name)}</span>
+              <span className="oli-circle-card-body">
+                <span className="oli-circle-card-name">{c.name}</span>
+                <span className="oli-circle-card-meta">
+                  <Icon name={c.visibility === 'public' ? 'globe' : 'lock'} size={11} />
+                  {c.myStatus === 'pending' ? 'Waiting for approval' : `${c.memberCount ?? 0} ${c.memberCount === 1 ? 'member' : 'members'}`}
+                  {c.myRole && c.myRole !== 'member' && <span className="oli-role-pill">{c.myRole}</span>}
+                </span>
               </span>
-            </span>
-          </button>
-        ))}
+            </button>
+          ))}
+        </div>
 
         {toDiscover.length > 0 && (
           <>
             <div className="oli-section-title" style={{ marginTop: 14 }}>Discover public circles</div>
-            {toDiscover.map((c) => (
-              <div key={c.circleId} className="oli-circle-card" data-testid="discover-row">
-                <span className="oli-circle-avatar">{initials(c.name)}</span>
-                <span className="oli-circle-card-body"><span className="oli-circle-card-name">{c.name}</span></span>
-                <button className="oli-btn oli-btn-sm" onClick={() => void follow(c)}>Follow</button>
-              </div>
-            ))}
+            <div className="circle-grid">
+              {toDiscover.map((c) => (
+                <div key={c.circleId} className="oli-circle-card" data-testid="discover-row">
+                  <span className="oli-circle-avatar" style={{ background: avatarColor(c.name ?? '') }}>{initials(c.name)}</span>
+                  <span className="oli-circle-card-body">
+                    <span className="oli-circle-card-name">{c.name}</span>
+                    <span className="oli-circle-card-meta"><Icon name="globe" size={11} />Public circle</span>
+                  </span>
+                  <button className="oli-btn oli-btn-sm" onClick={() => void follow(c)}>Follow</button>
+                </div>
+              ))}
+            </div>
           </>
         )}
       </div>
@@ -730,10 +797,7 @@ function CreateDialog({ token, onClose, onDone }: { token: string; onClose: () =
         <input id="circle-name" className="oli-input" value={name} onChange={(e) => setName(e.target.value)} data-testid="circle-name" />
       </div>
       <div className="oli-field">
-        <label className="oli-field-label" htmlFor="circle-visibility">Who can find it</label>
-        <select id="circle-visibility" className="oli-input" value={visibility} onChange={(e) => setVisibility(e.target.value as CircleVisibility)}>
-          {CIRCLE_VISIBILITY.map((v) => <option key={v} value={v}>{v === 'private' ? 'Private — invite only' : 'Public — anyone can follow'}</option>)}
-        </select>
+        <Choices label="Who can find it" testId="circle-visibility" options={VISIBILITY_CHOICES} value={visibility} onChange={(v) => setVisibility(v as CircleVisibility)} />
       </div>
       <label className="oli-check-row">
         <input type="checkbox" checked={approval} onChange={(e) => setApproval(e.target.checked)} /> Approve new members myself
@@ -779,10 +843,7 @@ function EditDialog({ circle, token, onClose, onDone }: { circle: Circle; token:
         <input id="edit-circle-name" className="oli-input" value={name} onChange={(e) => setName(e.target.value)} data-testid="edit-name" />
       </div>
       <div className="oli-field">
-        <label className="oli-field-label" htmlFor="edit-circle-visibility">Who can find it</label>
-        <select id="edit-circle-visibility" className="oli-input" value={visibility} onChange={(e) => setVisibility(e.target.value as CircleVisibility)}>
-          {CIRCLE_VISIBILITY.map((v) => <option key={v} value={v}>{v === 'private' ? 'Private — invite only' : 'Public — anyone can follow'}</option>)}
-        </select>
+        <Choices label="Who can find it" testId="edit-circle-visibility" options={VISIBILITY_CHOICES} value={visibility} onChange={(v) => setVisibility(v as CircleVisibility)} />
       </div>
       <label className="oli-check-row">
         <input type="checkbox" checked={approval} onChange={(e) => setApproval(e.target.checked)} /> Approve new members myself

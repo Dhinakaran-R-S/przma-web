@@ -2,18 +2,29 @@
 
 import { useState } from 'react';
 import { SLOTS } from '@/lib/calendar/calendar-palette';
+import ColorField from './ColorField';
 import Modal from './Modal';
+import Choices from '@/components/app-shell/Choices';
+
+const KINDS = [
+  { value: 'personal', label: 'Personal' },
+  { value: 'family', label: 'Family' },
+  { value: 'friends', label: 'Friends' },
+  { value: 'business', label: 'Business' },
+  { value: 'school', label: 'School' },
+];
 
 /** Makes another calendar of my own (a separate timeline I can share). */
 export default function NewCalendarModal({
   onCreate,
   onClose,
 }: {
-  onCreate: (name: string, color: string) => Promise<void>;
+  onCreate: (name: string, color: string, kind?: string) => Promise<void>;
   onClose: () => void;
 }) {
   const [name, setName] = useState('');
   const [color, setColor] = useState(SLOTS[1].main);
+  const [kind, setKind] = useState('personal');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,7 +34,7 @@ export default function NewCalendarModal({
     setBusy(true);
     setError(null);
     try {
-      await onCreate(name.trim(), color);
+      await onCreate(name.trim(), color, kind);
       onClose();
     } catch (err) {
       setError(`Could not create the calendar: ${err instanceof Error ? err.message : String(err)}`);
@@ -32,35 +43,21 @@ export default function NewCalendarModal({
   }
 
   return (
-    <Modal title="New calendar" onClose={onClose}>
+    <Modal title="Calendar" onClose={onClose}>
       <form className="cal-form" onSubmit={submit}>
         <label className="cal-field">
           <span>Name</span>
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Work, Family, Gym" data-testid="calendar-new-name" />
         </label>
-        <div className="cal-field">
-          <span>Colour</span>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} role="radiogroup" aria-label="Colour">
-            {SLOTS.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                role="radio"
-                aria-checked={color === s.main}
-                aria-label={s.main}
-                onClick={() => setColor(s.main)}
-                style={{ width: 28, height: 28, borderRadius: '50%', background: s.main, border: color === s.main ? '3px solid var(--oli-text)' : '2px solid transparent', cursor: 'pointer' }}
-              />
-            ))}
-          </div>
-        </div>
+        <Choices label="Kind" testId="calendar-new-kind" options={KINDS} value={kind} onChange={setKind} />
+        <ColorField value={color} onChange={setColor} />
         {error && <p className="cal-error" role="alert">⚠ {error}</p>}
         <div className="cal-form-actions">
           <button type="button" className="cal-btn-secondary" onClick={onClose}>
             Cancel
           </button>
           <button type="submit" className="cal-btn-primary" disabled={busy || !name.trim()} data-testid="calendar-new-create">
-            {busy ? 'Creating…' : 'Create calendar'}
+            {busy ? 'Saving…' : 'Save calendar'}
           </button>
         </div>
       </form>

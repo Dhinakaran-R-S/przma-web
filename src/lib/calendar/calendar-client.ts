@@ -18,7 +18,7 @@ const LOCAL_CALENDAR_BACKEND = 'http://localhost:4200';
 // serves its socket at /socket/websocket and expects ?token=<Keycloak token>.
 const CALENDAR_SOCKET_PATH = '/api/przma-proxy/socket';
 
-export type CalendarEventType = 'standard' | 'birthday' | 'appointment' | 'scientific' | 'astrological';
+export type CalendarEventType = 'standard' | 'meeting' | 'appointment' | 'birthday' | 'anniversary' | 'travel' | 'task' | 'personal' | 'class' | 'exam' | 'reminder' | 'holiday' | 'scientific' | 'astrological';
 
 export interface CalendarEvent {
   id: string;

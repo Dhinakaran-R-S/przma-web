@@ -108,12 +108,12 @@ export default function SecuritySection({ token }: { token: string }) {
         <div className="form-group" data-testid="plan">
           <label className="form-label">Plan</label>
           <div>
-            {access.plan} · {access.status}
-            {access.usedPercent != null && <> · storage {Math.round(access.usedPercent)}% used</>}
+            {(access.plan ?? '').replace(/^./, (c) => c.toUpperCase())} plan{access.status && access.status !== 'active' ? ` · ${access.status}` : ''}
+            {access.usedPercent != null && <> · {Math.round(access.usedPercent)}% of your storage used</>}
           </div>
           {stored && (
             <p className="oli-hint" data-testid="stored">
-              On the server: {stored.files} {stored.files === 1 ? 'item' : 'items'}, {sizeLabel(stored.bytes)}
+              Stored for you: {stored.files} {stored.files === 1 ? 'file' : 'files'}, {sizeLabel(stored.bytes)}
             </p>
           )}
           {indexed && (
@@ -132,7 +132,7 @@ export default function SecuritySection({ token }: { token: string }) {
             out the one used longest ago.
           </p>
         )}
-        {sessions.length === 0 && loaded && <p className="oli-hint">No active sessions reported.</p>}
+        {sessions.length === 0 && loaded && <p className="oli-hint">No other devices are signed in.</p>}
         {sessions.map((s) => (
           <div key={s.sid} className="oli-member-row" data-testid="session-row">
             <span className="oli-member-info">

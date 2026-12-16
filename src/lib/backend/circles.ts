@@ -305,3 +305,11 @@ export async function previewInvite(code: string, token: string): Promise<Circle
 export function inviteLinkUrl(code: string, origin = typeof window === 'undefined' ? '' : window.location.origin): string {
   return `${origin}/join/${code}`;
 }
+
+/** Sends this circle's invite inside the app to people and/or other circles (owner or admin; at most 50). */
+export async function shareCircleInvite(circleId: string, to: { dids: string[]; circleIds: string[] }, token: string): Promise<{ sent: number; failed: { target: string; reason: string }[] }> {
+  if (to.dids.length + to.circleIds.length > 50) throw new Error('At most 50 people and circles at a time.');
+  const res = await callOperation('shareCircleInvite', { circleId, ...(to.dids.length ? { toDids: to.dids } : {}), ...(to.circleIds.length ? { groupIds: to.circleIds } : {}) }, token);
+  if (!res) throw new Error('shareCircleInvite returned nothing');
+  return { sent: res.sent ?? 0, failed: (res.failed ?? []).flatMap((f) => (f?.target ? [{ target: f.target, reason: f.reason ?? 'unknown' }] : [])) };
+}

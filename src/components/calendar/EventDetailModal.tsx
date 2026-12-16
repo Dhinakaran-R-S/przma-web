@@ -1,22 +1,21 @@
 'use client';
 
 import { useState } from 'react';
+import { nameFor } from '@/lib/app-shell/names';
+import { typeIcon } from '@/lib/calendar/schedule-types';
 import { isHolidayEventId, type MergedCalendarEvent } from '@/lib/calendar/merged-event';
 import { allDayDate } from '@/lib/calendar/schedule-x-dates';
 import Modal from './Modal';
+import Choices from '@/components/app-shell/Choices';
 import EventInvitesPanel from './EventInvitesPanel';
+import ScheduleExtras from './ScheduleExtras';
+import { splitVideo } from '@/lib/calendar/extras';
 import { savePrivateNote, skipOccurrence } from '@/lib/backend/calendar-manage';
 import { updateEvent } from '@/lib/calendar/graphql-calendar-client';
 import { calendarLabel, type CalendarInfo } from '@/lib/calendar/calendar-list';
-import { REMINDER_CHOICES, reminderLabel } from '@/lib/calendar/reminders';
+import { reminderChoices, reminderLabel } from '@/lib/calendar/reminders';
 
-const TYPE_ICON: Record<string, string> = {
-  standard: '📅',
-  birthday: '🎂',
-  appointment: '🏥',
-  scientific: '🔬',
-  astrological: '✨',
-};
+const TYPE_ICON = new Proxy({} as Record<string, string>, { get: (_t, k) => typeIcon(String(k)) });
 
 /** All-day events show the date only; others the date and time, without seconds. */
 function when(iso: string, allDay: boolean | undefined): string {
@@ -72,10 +71,10 @@ export default function EventDetailModal({
 
   const canEdit = event.my_role === 'owner' || event.my_role === 'editor';
 
-  /** One reminder per event from this form; the change applies to everyone the event reminds. */
-  const changeReminder = async (value: string) => {
+  /** The change applies to everyone the event reminds. */
+  const changeReminder = async (values: string[]) => {
     if (!invites || !event.calendar_id) return;
-    const next = value === '' ? [] : [Number(value)];
+    const next = values.map(Number).sort((a, b) => a - b);
     const before = reminders;
     setReminders(next);
     setReminderError(null);
@@ -128,33 +127,24 @@ export default function EventDetailModal({
               <dd>{event.location}</dd>
             </>
           )}
-          {event.description && (
+          {splitVideo(event.description ?? '').details && (
             <>
               <dt>Details</dt>
-              <dd>{event.description}</dd>
+              <dd>{splitVideo(event.description ?? '').details}</dd>
             </>
           )}
           {!isHoliday && invites && event.created_by !== invites.did && (
             <>
               <dt>Created by</dt>
-              <dd>{(event.created_by ?? '').replace(/^did:przma:/, '')}</dd>
+              <dd>{event.created_by === 'holiday' ? 'Holiday calendar' : nameFor(event.created_by)}</dd>
             </>
           )}
           {!isHoliday && invites && event.calendar_id && (
             <>
               <dt>Reminder</dt>
               <dd>
-                {canEdit && reminders.length <= 1 ? (
-                  <select value={reminders.length === 0 ? '' : String(reminders[0])} onChange={(e) => void changeReminder(e.target.value)} aria-label="Reminder" data-testid="detail-reminder">
-                    {REMINDER_CHOICES.map((c) => (
-                      <option key={String(c.minutes)} value={c.minutes === null ? '' : String(c.minutes)}>
-                        {c.label}
-                      </option>
-                    ))}
-                    {reminders.length === 1 && !REMINDER_CHOICES.some((c) => c.minutes === reminders[0]) && (
-                      <option value={String(reminders[0])}>{reminderLabel(reminders[0])}</option>
-                    )}
-                  </select>
+                {canEdit ? (
+                  <Choices label="Reminder" hideLabel testId="detail-reminder" multiple options={reminderChoices(reminders)} value={reminders.map(String)} onChange={(v) => void changeReminder(v)} />
                 ) : reminders.length === 0 ? (
                   'None'
                 ) : (
@@ -190,6 +180,10 @@ export default function EventDetailModal({
         )}
 
         {invites && !isHoliday && event.calendar_id && (
+          <ScheduleExtras event={event} canEdit={canEdit} token={invites.token} did={invites.did} onChanged={invites.onChanged} />
+        )}
+
+        {invites && !isHoliday && event.calendar_id && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, margin: '10px 0' }}>
             <label htmlFor="private-note">My private note (only you see it)</label>
             <textarea id="private-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} data-testid="private-note" />
@@ -219,7 +213,7 @@ export default function EventDetailModal({
           )}
           {!isHoliday && (canEdit || !invites) && (
             <button type="button" className="cal-btn-danger" onClick={handleDelete} disabled={deleting}>
-              {deleting ? 'Deleting…' : 'Delete event'}
+              {deleting ? 'Deleting…' : 'Delete schedule'}
             </button>
           )}
         </div>

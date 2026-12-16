@@ -6,6 +6,7 @@
  *  - never the name of an encrypted file (use `fileLabel`).
  * Logging is fire-and-forget: it can never make the action it describes fail.
  */
+import { nameFor } from '@/lib/app-shell/names';
 import { logActivitySafely, type ActivityVerb } from './pzdb/activity-log';
 import { vaultNameFor } from './pzdb/vault-naming';
 
@@ -23,4 +24,4 @@ export function fileLabel(file: { name: string; isEncrypted?: boolean } | null |
   return file.isEncrypted ? 'an encrypted file' : `"${file.name}"`;
 }
 
-export const personName = (did: string | null | undefined): string => (did ?? '').replace(/^did:przma:/, '') || 'someone';
+export const personName = (did: string | null | undefined): string => (did ? nameFor(did) : 'someone');

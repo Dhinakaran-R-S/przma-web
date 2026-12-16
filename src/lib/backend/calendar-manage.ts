@@ -7,7 +7,7 @@
  * From the backend's schema (calendar_types.ex): only a calendar's owner can
  * rename, archive or share it; roles for a share are viewer | editor; sharing with
  * a circle needs the owner to be a member of that circle; the default calendar
- * cannot be archived.
+ * cannot be archived. `setDefaultCalendar` moves the default to another of my own calendars.
  */
 import { callOperation } from './gql';
 import { normalizeDid } from './chat';
@@ -32,17 +32,17 @@ export async function listShares(calendarId: string, token: string): Promise<Cal
 
 export interface CalendarChanges {
   name?: string;
-  /** A #rrggbb colour. */
+  /** A #rrggbb color. */
   color?: string;
   timezone?: string;
   region?: string;
 }
 
-/** Changes only the fields given; a name may not be blanked out and a colour must be #rrggbb. */
+/** Changes only the fields given; a name may not be blanked out and a color must be #rrggbb. */
 export async function updateCalendar(calendarId: string, changes: CalendarChanges, token: string): Promise<Calendar> {
   const name = changes.name?.trim();
   if (changes.name !== undefined && !name) throw new Error('a calendar needs a name');
-  if (changes.color !== undefined && !/^#[0-9a-fA-F]{6}$/.test(changes.color)) throw new Error('the colour must look like #2b6cb0');
+  if (changes.color !== undefined && !/^#[0-9a-fA-F]{6}$/.test(changes.color)) throw new Error('the color must look like #2b6cb0');
   const made = await callOperation(
     'updateCalendar',
     {
@@ -55,6 +55,12 @@ export async function updateCalendar(calendarId: string, changes: CalendarChange
     token
   );
   if (!made) throw new Error('updateCalendar returned nothing');
+  return made;
+}
+
+export async function setDefaultCalendar(calendarId: string, token: string): Promise<Calendar> {
+  const made = await callOperation('setDefaultCalendar', { calendarId }, token);
+  if (!made) throw new Error('setDefaultCalendar returned nothing');
   return made;
 }
 

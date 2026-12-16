@@ -12,6 +12,7 @@ import {
   type ChatPrivacy,
 } from '@/lib/backend/chat-extra';
 import { deviceId } from '@/lib/backend/device-id';
+import Choices from '@/components/app-shell/Choices';
 
 const msg = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString() : '—');
@@ -57,13 +58,17 @@ export default function ChatSettings({ token }: { token: string }) {
 
   const thisDevice = deviceId();
   const who = (value: string | null | undefined, key: 'lastSeen' | 'online', label: string) => (
-    <label className="oli-check-row" style={{ justifyContent: 'space-between' }}>
-      {label}
-      <select className="auth-input" style={{ width: 'auto' }} value={value ?? 'contacts'} onChange={(e) => void change({ [key]: e.target.value })} data-testid={`privacy-${key}`}>
-        <option value="contacts">My contacts</option>
-        <option value="nobody">Nobody</option>
-      </select>
-    </label>
+    <Choices
+      compact
+      label={label}
+      testId={`privacy-${key}`}
+      options={[
+        { value: 'contacts', label: 'My contacts' },
+        { value: 'nobody', label: 'Nobody' },
+      ]}
+      value={value ?? 'contacts'}
+      onChange={(v) => void change({ [key]: v })}
+    />
   );
 
   return (

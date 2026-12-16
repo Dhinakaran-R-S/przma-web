@@ -26,8 +26,8 @@ input[type='password']::-ms-clear {
 
      The important structural idea: brand gold now has TWO roles.
        --oli-gold       vivid, for FILLS and large display type only
-                        (ink on gold = 6.24:1 — the brand colour stays loud)
-       --oli-gold-text  darkened, for gold-coloured TEXT (4.74:1)
+                        (ink on gold = 6.24:1 — the brand color stays loud)
+       --oli-gold-text  darkened, for gold-colored TEXT (4.74:1)
      Using one vivid gold for both is what made the old palette unreadable. */
   --oli-bg: #fbf1ec;
   --oli-text: #073b4c;              /* 10.87:1 on bg */
@@ -1292,7 +1292,7 @@ input[type='password']::-ms-clear {
 
 /* Dimmed secondary text is used widely (opacity 0.6-0.65). Raise the floor:
    below ~0.75 on this warm canvas it drops under the AA threshold even
-   though the underlying colour token passes. */
+   though the underlying color token passes. */
 .oli-screen-head p,
 .oli-sync-text,
 .oli-circle-card-meta,
@@ -1303,13 +1303,13 @@ input[type='password']::-ms-clear {
    ██  OLI — ELEVATION & AESTHETIC PASS
    ═══════════════════════════════════════════════════════════════════════════
    The single biggest reason this UI read as flat: 14 different surfaces were
-   painted with `background: var(--oli-bg)` — the exact colour of the page
+   painted with `background: var(--oli-bg)` — the exact color of the page
    behind them — so cards, bubbles and composers dissolved into the canvas and
    only a 1px hairline suggested they existed at all.
 
    The fix is a proper elevation ladder. Each step up is a lighter surface AND
    a slightly larger shadow, because real depth needs both: lightness alone
-   reads as a colour change, shadow alone reads as a smudge.
+   reads as a color change, shadow alone reads as a smudge.
 
        canvas    --oli-bg          the page
        raised    --oli-surface     cards, composers, bubbles
@@ -1360,7 +1360,7 @@ input[type='password']::-ms-clear {
 /* ─── Ritual cards ─────────────────────────────────────────────────────────
    These are the first thing on the screen and were plain outlined boxes.
    Given a raised surface, a real hover, and an active state that uses the
-   green as a tint + rail rather than only a border colour. */
+   green as a tint + rail rather than only a border color. */
 .oli-ritual-card {
   background: var(--oli-surface);
   border-color: var(--oli-hairline);
@@ -1387,7 +1387,7 @@ input[type='password']::-ms-clear {
   border-color: var(--oli-green);
   box-shadow: var(--oli-shadow-md);
 }
-/* Accent rail on the active card — a second, non-colour cue so the active
+/* Accent rail on the active card — a second, non-color cue so the active
    state does not depend on hue perception alone. */
 .oli-ritual-card.active::before {
   content: '';
@@ -1545,7 +1545,7 @@ input[type='password']::-ms-clear {
         the page background — on the dark theme the drawer is a MID-tone, so
         those tokens were far too dark.
      2. `opacity: 0.6` on the section headers, which silently removes ~40% of
-        whatever contrast the colour had. Weight and letter-spacing already
+        whatever contrast the color had. Weight and letter-spacing already
         mark these as secondary; the opacity was doing no extra work. */
 .oli-drawer-section-text {
   opacity: 1;
@@ -1556,7 +1556,7 @@ input[type='password']::-ms-clear {
 .oli-drawer-name { color: var(--oli-drawer-text); }
 
 /* Sign-out is marked up with an inline style="color:#e06666", which beats any
-   normal selector, so this needs !important to reach it. The colour is also
+   normal selector, so this needs !important to reach it. The color is also
    theme-blind — it fails on both drawer backgrounds. */
 .oli-drawer-item .oli-drawer-item-title[style] { color: var(--oli-drawer-danger) !important; }
 
@@ -1568,7 +1568,7 @@ input[type='password']::-ms-clear {
 /* ─── Remaining legibility fixes (found by auditing rendered pixels on every
        screen, rather than trusting the token values in isolation) ──────────── */
 
-/* Secondary copy was dimmed with opacity, which removes contrast the colour
+/* Secondary copy was dimmed with opacity, which removes contrast the color
    token had already been chosen to provide. 0.8 keeps the visual hierarchy
    while staying above AA. */
 .oli-create-desc { opacity: 0.8; }

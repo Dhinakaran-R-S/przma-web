@@ -24,10 +24,12 @@ import {
 import { normalizeDid } from '@/lib/backend/chat';
 import { lookupUser, shortDid } from '@/lib/backend/people';
 import { saveBlobAs } from '@/lib/backend/attachments';
+import FileTile from '@/components/files/FileTile';
 import { MAX_UPLOAD_BYTES } from '@/lib/backend/vault-sync';
 import { noteAction } from '@/lib/note-action';
 import '@/components/chat/presence.css'; // the tab styles
 import './commons.css';
+import Choices from '@/components/app-shell/Choices';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -222,7 +224,7 @@ export default function CommonsContainer({ did, token }: { did: string; token: s
       return;
     }
     if (target === did) {
-      setError('That is you: your files are under My Commons.');
+      setError('That is you: your shared files are under My shared files.');
       return;
     }
     setFinding(true);
@@ -292,15 +294,15 @@ export default function CommonsContainer({ did, token }: { did: string; token: s
     <div className="oli-content-inner" data-testid="commons-status" data-status={status}>
       <div className="oli-screen-head">
         <h1>Commons</h1>
-        <p>{view === 'all' ? 'Public files from everyone' : 'Your public files'}</p>
+        <p>{view === 'all' ? 'Files that everyone on PRZMA can see and download.' : 'The files you have shared with everyone.'}</p>
       </div>
 
       <div className="hub-tabs" role="tablist" aria-label="Commons">
         <button type="button" role="tab" aria-selected={view === 'all'} className={`hub-tab${view === 'all' ? ' active' : ''}`} onClick={() => show('all')} data-testid="commons-tab-all">
-          All Commons
+          Everyone&apos;s files
         </button>
         <button type="button" role="tab" aria-selected={view === 'mine'} className={`hub-tab${view === 'mine' ? ' active' : ''}`} onClick={() => show('mine')} data-testid="commons-tab-mine">
-          My Commons
+          My shared files
         </button>
       </div>
 
@@ -341,7 +343,7 @@ export default function CommonsContainer({ did, token }: { did: string; token: s
             )}
 
             <p className="oli-hint">
-              Files you publish here appear in All Commons, where every signed-in user can see and download them.
+              Files you share here appear in Everyone's files, where every signed-in user can see and download them.
             </p>
           </>
         )}
@@ -412,8 +414,8 @@ export default function CommonsContainer({ did, token }: { did: string; token: s
             <form className="commons-tools" onSubmit={(e) => void addPerson(e)}>
               <input
                 className="oli-input"
-                placeholder="Add a person by username"
-                aria-label="Add a person by username"
+                placeholder="Look up someone's shared files by username"
+                aria-label="Look up someone's shared files by username"
                 value={find}
                 onChange={(e) => setFind(e.target.value)}
                 data-testid="commons-who"
@@ -427,7 +429,7 @@ export default function CommonsContainer({ did, token }: { did: string; token: s
                 ? 'Loading the public files…'
                 : `${shown.length === everyone.length ? everyone.length : `${shown.length} of ${everyone.length}`} files from ${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}, newest first.${
                     feedMode === 'feed'
-                      ? ` Search covers the files loaded so far${feedNext != null ? '; load older ones below' : ''}.`
+                      ? `${feedNext != null ? ' Search looks through what is shown; load older files below to include them.' : ''}`
                       : ' This backend has no Commons feed, so the list covers you, your contacts and the people you follow or who follow you, plus anyone you add.'
                   }`}
             </p>
@@ -447,20 +449,30 @@ export default function CommonsContainer({ did, token }: { did: string; token: s
               onChange={(e) => setQuery(e.target.value)}
               data-testid="commons-search"
             />
-            {view === 'all' && owners.length > 1 && (
-              <select className="oli-input" value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Person" data-testid="commons-owner">
-                {owners.map((p) => (
-                  <option key={p.did} value={p.did}>{p.name}</option>
-                ))}
-              </select>
+            {view === 'all' && owners.length > 1 && owners.length <= 8 && (
+              <Choices compact hideLabel label="Person" testId="commons-owner" options={owners.map((p) => ({ value: p.did, label: p.name }))} value={owner} onChange={setOwner} />
             )}
-            <select className="oli-input" value={sort} onChange={(e) => setSort(e.target.value as SortBy)} aria-label="Sort by" data-testid="commons-sort">
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-              <option value="name">Name</option>
-              <option value="size">Largest first</option>
-            </select>
+            <Choices
+              compact
+              hideLabel
+              label="Sort by"
+              testId="commons-sort"
+              options={[
+                { value: 'newest', label: 'Newest first' },
+                { value: 'oldest', label: 'Oldest first' },
+                { value: 'name', label: 'Name' },
+                { value: 'size', label: 'Largest first' },
+              ]}
+              value={sort}
+              onChange={(v) => setSort(v as SortBy)}
+            />
           </div>
+        )}
+        {view === 'all' && owner && (
+          <p className="oli-hint" data-testid="commons-owner-chip">
+            Showing only <strong>{byOwner.get(owner) ?? 'this person'}</strong>&apos;s files.{' '}
+            <button type="button" className="commons-person" onClick={() => setOwner('')} data-testid="commons-owner-clear">Show everyone</button>
+          </p>
         )}
         {kinds.length > 1 && (
           <div className="commons-kinds" role="group" aria-label="Type">
@@ -484,16 +496,26 @@ export default function CommonsContainer({ did, token }: { did: string; token: s
           <p className="oli-hint" data-testid="commons-empty">Nothing published yet.</p>
         )}
         {view === 'all' && !loadingAll && here.length === 0 && (
-          <p className="oli-hint" data-testid="commons-empty">No public files to show yet.</p>
+          <p className="oli-hint" data-testid="commons-empty">Nothing has been shared yet. Share a file from your Vault and it will appear here.</p>
         )}
         {here.length > 0 && shown.length === 0 && <p className="oli-hint" data-testid="commons-none">No file matches.</p>}
         {shown.map((f) => (
           <div key={`${f.ownerDid ?? 'me'}:${f.id ?? `${f.name}-${f.contentCas}`}`} className="oli-member-row" data-testid="commons-row">
-            <span className="oli-member-avatar" aria-hidden="true">{kindOf(f).slice(0, 3).toUpperCase()}</span>
+            <span className="file-tile-box" aria-hidden="true"><FileTile name={f.name ?? ''} mime={f.mimeType} size={f.sizeBytes} cacheKey={`c:${f.ownerDid ?? 'me'}:${f.contentCas ?? f.id}`} load={f.contentCas ? () => fetchPublished(f, token, f.ownerDid && f.ownerDid !== did ? f.ownerDid : undefined) : undefined} /></span>
             <span className="oli-member-info">
               <span className="oli-member-name">{f.name || 'file'}</span>
               <span className="oli-hint">
-                {view === 'all' && <strong data-testid="commons-owner-name">{f.ownerName ?? 'You'} · </strong>}
+                {view === 'all' && (
+                  <button
+                    type="button"
+                    className="commons-person"
+                    title={`Show only ${f.ownerName ?? 'your'} files`}
+                    onClick={() => f.ownerDid && setOwner(f.ownerDid)}
+                    data-testid="commons-owner-name"
+                  >
+                    {f.ownerName ?? 'You'}
+                  </button>
+                )}{view === 'all' ? ' · ' : ''}
                 {kindOf(f)} · {sizeLabel(f.sizeBytes)}
                 {f.createdAt ? ` · ${day(f.createdAt / 1000)}` : ''}
               </span>

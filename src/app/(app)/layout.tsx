@@ -1,5 +1,6 @@
 'use client';
 
+import { VAULT_NAME } from '@/lib/labels';
 import { rememberDestination } from '@/lib/app-shell/destination';
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
@@ -12,7 +13,7 @@ import { useAuth } from '@/lib/app-shell/AuthContext';
 import { ThemeProvider, useTheme } from '@/lib/app-shell/ThemeContext';
 import { requestPersistentStorage } from '@/lib/pzdb/files-vault';
 import { sectionsMissingFromPlan } from '@/lib/backend/security';
-import { AccessProvider, useAccess } from '@/lib/app-shell/AccessContext';
+import { AccessProvider, useAccess, planCode } from '@/lib/app-shell/AccessContext';
 import { useUnreadCounts } from '@/lib/backend/useUnreadCount';
 import { ChatLiveProvider } from '@/lib/app-shell/ChatLiveContext';
 import '@/components/vault/vault.css';
@@ -49,6 +50,11 @@ const TAB_PATHS: Record<OliTab, string> = {
   create: '/create',
 };
 
+const PAGE_NAMES: Record<OliTab, string> = {
+  oli: 'Home', search: 'Search', vault: VAULT_NAME, circles: 'Circles', commons: 'Commons', notes: 'Notes', canvas: 'Canvas',
+  activity: 'Activity', notifications: 'Notifications', calendar: 'Calendar', time: 'Time', chat: 'Chats', create: 'Create',
+};
+
 function pathToTab(pathname: string): OliTab | null {
   const entry = (Object.entries(TAB_PATHS) as [OliTab, string][]).find(([, p]) => pathname.startsWith(p));
   return entry ? entry[0] : null;
@@ -64,6 +70,22 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   // Sections the plan does not include are left out of the menu.
   const { access, label: planLabel, displayName } = useAccess();
   const missing = sectionsMissingFromPlan(access) as OliTab[];
+
+  // Ctrl+K (or Cmd+K) opens search from anywhere; the tab name says where you are.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        router.push('/search');
+      }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [router]);
+  useEffect(() => {
+    const tab = pathToTab(pathname);
+    document.title = tab ? `${PAGE_NAMES[tab]} · Oli` : 'Oli';
+  }, [pathname]);
 
   useEffect(() => {
     if (sessionLoaded && !session) {
@@ -105,9 +127,10 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         onToggleTheme={toggleTheme}
         onOpenDrawer={() => setDrawerOpen(true)}
         onBack={() => router.push('/oli')}
+        onSearch={() => router.push('/search')}
         name={displayName || session.nickname}
         plan={planLabel || undefined}
-        planCode={access?.plan}
+        planCode={planCode(access?.plan)}
         onOpenPlans={() => router.push('/plans')}
       />
 

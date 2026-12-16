@@ -7,7 +7,7 @@ const CATEGORIES: { title: string; icon: IconName }[] = [
   { title: 'LIVE FULLY', icon: 'star' },
   { title: 'INQUIRE', icon: 'circle-dot' },
   { title: 'GROUND', icon: 'diamond' },
-  { title: 'HEAL', icon: 'seedling' },
+  { title: 'HABIT', icon: 'seedling' },
   { title: 'TRANSFORM', icon: 'gem' },
 ];
 

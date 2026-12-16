@@ -8,7 +8,8 @@
  * only its prefix can be shown afterwards.
  */
 import { BACKEND_GRAPHQL_URL, callOperation } from './gql';
-import type { AccessKeyCreated, AccessKeyInfo, AccessProfile, FileCatalogue, PlanChangeResult, SessionInfo } from './operations.generated';
+import { friendlyMessage } from './error-codes';
+import type { AccessKeyCreated, AccessKeyInfo, AccessProfile, FileCatalogue, PlanChangeResult, SessionInfo, SubscriptionInfo } from './operations.generated';
 
 export type { AccessKeyCreated, AccessKeyInfo, AccessProfile, SessionInfo };
 
@@ -58,8 +59,26 @@ export class NoSelfServicePlan extends Error {
   }
 }
 
+/** Moving to a bigger plan needs a paid subscription first. */
+export class PaymentRequired extends Error {
+  constructor() {
+    super(friendlyMessage('payment_required')!);
+    this.name = 'PaymentRequired';
+  }
+}
+
+/** My paid plan periods, newest first. */
+export async function mySubscriptions(token: string): Promise<SubscriptionInfo[]> {
+  return ((await callOperation('mySubscriptions', {}, token)) ?? []).filter(notNull);
+}
+
+/** Records a payment for someone and moves them onto that plan. Administrators only. */
+export async function recordSubscription(did: string, plan: 'family' | 'business', months: number, paymentRef: string, token: string): Promise<SubscriptionInfo | null> {
+  return (await callOperation('adminRecordSubscription', { did, plan, months, ...(paymentRef.trim() ? { paymentRef: paymentRef.trim() } : {}) }, token)) ?? null;
+}
+
 /**
- * Changes the signed-in person's OWN plan (free / premium / business). The backend does not offer this today (plans are
+ * Changes the signed-in person's OWN plan (individual / family / business). The backend does not offer this today (plans are
  * changed by `adminSetPlan`, administrators only), so this asks for `changeMyPlan(plan)` and, when the backend has no such
  * call, throws NoSelfServicePlan. The day the backend adds it, the Upgrade buttons start working with no change here.
  * Written by hand because the generated catalogue only holds calls the backend has.
@@ -77,11 +96,12 @@ export async function changeMyPlan(plan: string, token: string): Promise<PlanCha
   const said = json?.errors?.map((e) => e.message).join('; ') ?? '';
   if (/cannot query field|unknown field|undefined field|is not defined/i.test(said) && /changeMyPlan/.test(said)) throw new NoSelfServicePlan();
   if (!res.ok && !said) throw new Error(`changeMyPlan: HTTP ${res.status}`);
-  if (said) throw new Error(said);
+  if (/payment_required/.test(said)) throw new PaymentRequired();
+  if (said) throw new Error(friendlyMessage(said) ?? said);
   return json?.data?.changeMyPlan ?? null;
 }
 
-/** Moves a person to another plan (free / premium / business). Administrators only; the backend refuses anyone else. */
+/** Moves a person to another plan (individual / family / business). Administrators only; the backend refuses anyone else. */
 export async function setPlanAsAdmin(did: string, plan: string, token: string): Promise<PlanChangeResult | null> {
   return (await callOperation('adminSetPlan', { did, plan }, token)) ?? null;
 }

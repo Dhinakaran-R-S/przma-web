@@ -26,6 +26,37 @@ export function rememberName(did: string | null | undefined, name: string | null
   listeners.forEach((l) => l());
 }
 
+/** Where the backend puts a name, and the identifier it belongs to (same object). */
+const NAMED: [name: string, did: string][] = [
+  ['followerName', 'followerDid'],
+  ['targetName', 'targetDid'],
+  ['ownerName', 'ownerDid'],
+  ['memberName', 'memberDid'],
+  ['inviteeName', 'inviteeDid'],
+  ['actorName', 'actorDid'],
+  ['peerName', 'peerDid'],
+  ['reactorName', 'did'],
+  ['fromName', 'fromDid'],
+  ['userName', 'did'],
+  ['cardName', 'cardDid'],
+];
+
+/** Remembers every name that arrives with a backend answer, so no screen has to ask for it again (or show an identifier). */
+export function learnNames(data: unknown, depth = 0): void {
+  if (!data || typeof data !== 'object' || depth > 5) return;
+  if (Array.isArray(data)) {
+    for (const item of data) learnNames(item, depth + 1);
+    return;
+  }
+  const row = data as Record<string, unknown>;
+  for (const [nameKey, didKey] of NAMED) {
+    const name = row[nameKey];
+    const did = row[didKey];
+    if (typeof name === 'string' && typeof did === 'string') rememberName(did, name);
+  }
+  for (const value of Object.values(row)) if (value && typeof value === 'object') learnNames(value, depth + 1);
+}
+
 /** For a screen: looks up the people on it and returns "what to call this person". */
 export function useNames(dids: (string | null | undefined)[], token: string | null | undefined): (did: string | null | undefined) => string {
   const [tick, setTick] = useState(0);

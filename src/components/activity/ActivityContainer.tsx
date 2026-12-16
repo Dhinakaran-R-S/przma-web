@@ -39,13 +39,13 @@ export default function ActivityContainer({ did }: { did: string; token?: string
     <div className="oli-content-inner" data-testid="activity-status" data-status={ready ? 'ready' : 'loading'}>
       <div className="oli-screen-head">
         <h1>Activity</h1>
-        <p>What you did on this device</p>
+        <p>Your recent actions in the app.</p>
       </div>
 
       {ready && items.length === 0 ? (
         <div className="empty" style={{ padding: '24px 15px' }}>
           <p>No activity yet</p>
-          <span>Upload a file, send a message or add an event to see it here.</span>
+          <span>Upload a file, send a message or add a schedule to see it here.</span>
         </div>
       ) : (
         <div style={{ padding: '0 15px' }}>

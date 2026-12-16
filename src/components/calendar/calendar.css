@@ -6,7 +6,7 @@
    instead of looking bolted on.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* Event colours (family / individual / holiday) now come from Schedule-X's
+/* Event colors (family / individual / holiday) now come from Schedule-X's
    own `calendars` config in ScheduleXCalendarScreen, which has separate
    light and dark values — no per-class overrides needed here. */
 
@@ -27,7 +27,7 @@
 /* This page was styled against vault.css's tokens, which are DARK unless
    <html data-theme="light"> is set — and nothing in the app sets that. On the
    cream Oli shell that produced dark-grey cards and a near-invisible title.
-   Re-point the colour tokens here, from the shell's own light palette
+   Re-point the color tokens here, from the shell's own light palette
    (--oli-*), and to a matching dark palette when the app's dark toggle is on
    (the `cal-dark` class). Spacing/radius tokens are theme-independent and
    keep coming from vault.css. */
@@ -596,3 +596,43 @@
 
 .cal-form-dates { border: none; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
 .cal-form-dates:disabled { opacity: 0.55; }
+
+/* Tools bar, lists and schedule extras. */
+.cal-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.cal-quick { display: flex; gap: 6px; flex: 1 1 260px; }
+.cal-quick input { flex: 1; min-width: 0; }
+.cal-tool-buttons, .cal-links, .cal-people { display: flex; flex-wrap: wrap; gap: 6px; }
+.cal-links a { text-decoration: none; }
+.cal-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+.cal-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: 100%; text-align: left; padding: 8px 10px; border: 1px solid var(--oli-border, #ddd); border-radius: 10px; background: transparent; color: inherit; font: inherit; }
+button.cal-row { cursor: pointer; }
+.cal-row span { font-size: 0.85em; opacity: 0.75; }
+.cal-row button { margin-left: auto; }
+.cal-task.is-done strong { text-decoration: line-through; opacity: 0.6; }
+.cal-people .is-on { border-color: var(--oli-accent, #6d5dfc); font-weight: 600; }
+.cal-extras { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.cal-extras textarea { width: 100%; }
+.cal-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* On/off boxes as switches. */
+.cal-checkbox { cursor: pointer; }
+.cal-checkbox input[type='checkbox'] { appearance: none; flex: none; width: 40px; height: 23px; margin: 0; border-radius: 999px; background: #b9bfca radial-gradient(circle, #fff 8px, transparent 9px) no-repeat -8.5px 0 / 40px 23px; cursor: pointer; transition: background 0.18s; }
+.cal-checkbox input[type='checkbox']:checked { background-color: #4f9d2f; background-position: 8.5px 0; }
+
+/* Task ticks as round check buttons. */
+.cal-task input[type='checkbox'] { appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border: 2px solid #9aa1ad; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.cal-task input[type='checkbox']:checked { background: #4f9d2f; border-color: #4f9d2f; }
+.cal-task input[type='checkbox']:checked::after { content: '✓'; color: #fff; font-size: 13px; font-weight: 700; }
+
+/* Text and date boxes. */
+.cal-modal input:not([type='checkbox']):not([type='radio']):not([type='color']), .cal-modal textarea, .cal-quick input { min-height: 40px; padding: 8px 12px; border: 1px solid var(--oli-border, #dcdfe6); border-radius: 12px; background: var(--oli-surface, transparent); color: inherit; font: inherit; }
+.cal-modal input:focus-visible, .cal-modal textarea:focus-visible, .cal-quick input:focus-visible { outline: none; border-color: #4f9d2f; box-shadow: 0 0 0 3px rgba(95, 176, 54, 0.22); }
+
+/* Our view buttons take the place of the grid's drop-down. */
+.cal-page .sx__view-selection { display: none; }
+.cal-views { display: inline-flex; align-self: flex-start; gap: 2px; padding: 4px; margin: 0 0 8px; border-radius: 999px; border: 1px solid var(--oli-border, #dcdfe6); background: var(--oli-surface, transparent); }
+.cal-views button { border: none; background: transparent; color: inherit; font: inherit; font-size: 0.9rem; padding: 6px 16px; border-radius: 999px; cursor: pointer; transition: background 0.15s; }
+.cal-views button.is-on { background: linear-gradient(135deg, #6cc13c, #3f8a22); color: #fff; font-weight: 600; }
+.cal-views button:focus-visible { outline: 2px solid #4f9d2f; outline-offset: 2px; }
+@media (max-width: 699px) { .cal-views button.is-wide { display: none; } }
+.cal-page .sx__time-zone-select, .cal-page .sx__date-picker-wrapper input, .cal-page .sx__today-button { border-radius: 999px; }

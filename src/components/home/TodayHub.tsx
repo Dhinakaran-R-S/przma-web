@@ -1,6 +1,7 @@
 'use client';
 
 /** The first screen: what this app is for, what is on today, and one tap to each part of it. */
+import { VAULT_NAME } from '@/lib/labels';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Icon, { type IconName } from '@/components/app-shell/Icon';
@@ -11,10 +12,10 @@ import { myAgenda, type GqlCalendarEvent } from '@/lib/calendar/graphql-calendar
 import './today.css';
 
 const AREAS: { href: string; icon: IconName; title: string; about: string }[] = [
-  { href: '/chat', icon: 'comments', title: 'Chats', about: 'Message people one to one' },
+  { href: '/chat', icon: 'comments', title: 'Chats', about: 'Message people directly' },
   { href: '/circles', icon: 'users', title: 'Circles', about: 'Groups for family and teams' },
   { href: '/calendar', icon: 'calendar', title: 'Calendar', about: 'Plan and share your time' },
-  { href: '/vault', icon: 'lock', title: 'Vault', about: 'Keep your files private' },
+  { href: '/vault', icon: 'lock', title: VAULT_NAME, about: 'Keep your files private' },
   { href: '/notes', icon: 'book-open', title: 'Notes', about: 'Capture ideas before they slip away' },
   { href: '/commons', icon: 'globe', title: 'Commons', about: 'Files shared with everyone' },
 ];
@@ -23,8 +24,8 @@ const GUIDE_KEY = 'przma-getting-started';
 const STEPS = [
   { href: '/chat?view=contacts&tab=find', title: 'Find your people', about: 'Search by name, then say hello or follow them.' },
   { href: '/circles', title: 'Start a circle', about: 'A shared space for your family or team.' },
-  { href: '/calendar', title: 'Add your first event', about: 'Share the calendar so everyone knows the plan.' },
-  { href: '/vault', title: 'Keep a file safe', about: 'Your vault is private unless you choose to share.' },
+  { href: '/calendar', title: 'Add your first schedule', about: 'Share the calendar so everyone knows the plan.' },
+  { href: '/vault', title: 'Keep a file safe', about: `Your ${VAULT_NAME.toLowerCase()} is private unless you choose to share.` },
 ];
 
 export function greeting(hour: number): string {

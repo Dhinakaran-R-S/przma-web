@@ -49,6 +49,38 @@ export async function classifyContact(did: string, contactType: string, token: s
   return made;
 }
 
+/** Every label of a contact (older answers carry only the single `contactType`). */
+export const labelsOf = (c: Pick<Contact, 'labels' | 'contactType'>): string[] => {
+  const all = (c.labels ?? []).filter((l): l is string => !!l);
+  return all.length > 0 || c.labels ? all : c.contactType ? [c.contactType] : [];
+};
+
+/** Adds someone by their username (with or without @); the backend finds the person. */
+export async function addContactByNickname(nickname: string, token: string, labels: string[] = []): Promise<Contact> {
+  const made = await callOperation('addContactByNickname', { nickname, ...(labels.length ? { labels } : {}) }, token);
+  if (!made) throw new Error('addContactByNickname returned nothing');
+  return made;
+}
+
+/** Replaces all labels of a contact (at most 10). */
+export async function setContactLabels(did: string, labels: string[], token: string): Promise<Contact> {
+  const made = await callOperation('setContactLabels', { did, labels }, token);
+  if (!made) throw new Error('setContactLabels returned nothing');
+  return made;
+}
+
+/** My contacts as a vCard (.vcf) text, or only those with one label. */
+export async function exportVcard(token: string, label?: string): Promise<string> {
+  return (await callOperation('exportContacts', label ? { label } : {}, token)) ?? '';
+}
+
+/** Adds the people in a vCard text who are PRZMA users. */
+export async function importVcard(vcard: string, token: string): Promise<{ added: number; already: number; notFound: string[] }> {
+  const done = await callOperation('importContacts', { vcard }, token);
+  if (!done) throw new Error('importContacts returned nothing');
+  return { added: done.added ?? 0, already: done.already ?? 0, notFound: (done.notFound ?? []).filter((n): n is string => !!n) };
+}
+
 export async function removeContact(did: string, token: string): Promise<void> {
   await callOperation('removeContact', { did }, token);
 }
