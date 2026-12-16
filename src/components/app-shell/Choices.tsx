@@ -23,13 +23,15 @@ interface Common {
   hideLabel?: boolean;
   /** Smaller, for a row in a list. */
   compact?: boolean;
+  /** One joined bar with the chosen option lit, instead of separate boxes with ticks. Single answer only. */
+  segmented?: boolean;
 }
 
 type Props = Common & ({ multiple?: false; value: string; onChange: (value: string) => void } | { multiple: true; value: string[]; onChange: (value: string[]) => void });
 
 export default function Choices(props: Props) {
   const name = useId();
-  const { label, options, disabled, testId, hideLabel, compact } = props;
+  const { label, options, disabled, testId, hideLabel, compact, segmented } = props;
   const picked = (v: string) => (props.multiple ? props.value.includes(v) : props.value === v);
   const pick = (v: string) => {
     if (props.multiple) props.onChange(props.value.includes(v) ? props.value.filter((x) => x !== v) : [...props.value, v]);
@@ -37,7 +39,7 @@ export default function Choices(props: Props) {
   };
 
   return (
-    <fieldset className={`cal-choices${compact ? ' is-compact' : ''}`} disabled={disabled} data-testid={testId}>
+    <fieldset className={`cal-choices${compact ? ' is-compact' : ''}${segmented ? ' is-segmented' : ''}`} disabled={disabled} data-testid={testId}>
       <legend className={hideLabel ? 'cal-sr-only' : undefined}>{label}</legend>
       <div className="cal-choice-list">
         {options.map((o) => (

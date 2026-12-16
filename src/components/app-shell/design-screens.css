@@ -3,10 +3,39 @@
    Colors, type and the shared pieces come from design.css.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ── Sign in: the same ring and light, seen large and faint behind the card ── */
-.oli-app .auth-wrap { position: relative; overflow: hidden; background: var(--frame); }
-.oli-app .auth-wrap::before { content: ''; position: absolute; right: -260px; bottom: -300px; width: 820px; height: 820px; box-sizing: border-box; border-radius: 50%; border: 150px solid var(--act); opacity: 0.07; pointer-events: none; }
-.oli-app .auth-wrap::after { content: ''; position: absolute; right: 40px; bottom: 0; width: 220px; height: 220px; border-radius: 50%; background: var(--light); opacity: 0.22; pointer-events: none; }
+/* ── The light and the prism ─────────────────────────────────────────────
+   Oli is light, PRZMA is a prism: light comes in at the mark and opens into its colors, very pale and completely still.
+   It lies on the frame, and shows through the page only on Home and at sign in. Screens for work keep a plain page. */
+.oli-app {
+  --p1: rgba(255, 150, 150, 0.09); --p2: rgba(255, 185, 110, 0.10); --p3: rgba(255, 218, 100, 0.12); --p4: rgba(135, 225, 165, 0.09); --p5: rgba(120, 195, 255, 0.09); --p6: rgba(180, 155, 255, 0.09);
+  --glow: rgba(255, 248, 225, 0.8);
+  --prism:
+    radial-gradient(circle at 36px 30px, var(--glow), transparent 300px),
+    conic-gradient(from 84deg at 36px 30px, transparent 0deg, var(--p1) 14deg, var(--p2) 26deg, var(--p3) 39deg, var(--p4) 53deg, var(--p5) 68deg, var(--p6) 84deg, transparent 104deg);
+}
+.oli-app[data-theme='dark'] {
+  --p1: rgba(232, 120, 120, 0.05); --p2: rgba(240, 160, 90, 0.055); --p3: rgba(242, 196, 70, 0.06); --p4: rgba(110, 190, 130, 0.055); --p5: rgba(90, 165, 220, 0.055); --p6: rgba(150, 125, 215, 0.055);
+  --glow: rgba(242, 182, 50, 0.04);
+}
+.oli-app, .oli-app .auth-wrap { background-image: var(--prism); background-attachment: fixed; }
+.oli-app .oli-content:has(.today) { background-image: linear-gradient(color-mix(in srgb, var(--sheet) 35%, transparent), color-mix(in srgb, var(--sheet) 35%, transparent)), var(--prism); background-attachment: fixed; }
+@media (max-width: 640px) { .oli-app .oli-content:not(:has(.today)) { background: var(--sheet); } }
+@media (min-width: 1024px) { .oli-app .oli-side-inner { background: transparent; } }
+@media (min-width: 641px) and (max-width: 1023px) { .oli-app .oli-side:not(.expanded) .oli-side-inner { background: transparent; } }
+@media print, (prefers-contrast: more), (forced-colors: active) {
+  .oli-app, .oli-app .auth-wrap, .oli-app .oli-content:has(.today) { background-image: none; }
+}
+
+/* Places of stillness: a faint light where nothing is asked of you. */
+.oli-app .today header .today-still { display: flex; align-items: center; gap: 9px; margin: -16px 0 24px; font-size: 14.5px; color: var(--ink-3); font-style: italic; }
+.oli-app .still-light { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--light); box-shadow: 0 0 0 5px color-mix(in srgb, var(--light) 18%, transparent), 0 0 18px 6px color-mix(in srgb, var(--light) 22%, transparent); }
+.oli-app .empty-icon { position: relative; isolation: isolate; }
+.oli-app .empty-icon::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--light) 26%, transparent), transparent 68%); pointer-events: none; }
+.oli-app .auth-light { margin: -12px 0 18px 45px; font-size: 13.5px; color: var(--ink-3); }
+.oli-app .auth-light span { font-size: 15px; color: var(--ink-2); }
+
+/* ── Sign in ────────────────────────────────────────────────────────────── */
+.oli-app .auth-wrap { position: relative; background-color: color-mix(in srgb, var(--sheet) 75%, var(--frame)); }
 .oli-app .auth-wrap .auth-card { position: relative; z-index: 1; padding: 30px 32px 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--sheet); box-shadow: var(--pop-shadow); }
 .oli-app .auth-wrap .auth-logo { justify-content: flex-start; gap: 11px; margin-bottom: 22px; }
 .oli-app .auth-logo-name { background: none; -webkit-text-fill-color: currentColor; color: var(--ink); font-size: 27px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
@@ -132,6 +161,34 @@
 .oli-app .oli-chat-send { width: 36px; height: 36px; border-radius: 10px; background: var(--act); color: var(--on-act); box-shadow: none; }
 .oli-app .oli-chat-send:disabled { background: var(--soft); color: var(--ink-3); opacity: 1; }
 .oli-app .oli-msg-menu { border-radius: 12px; border-color: var(--line); box-shadow: var(--pop-shadow); }
+/* The on/off switch keeps its own size; phones would otherwise stretch every input to a tall touch box. */
+.oli-app .oli-check-row input[type='checkbox'] { flex: none; width: 40px; min-width: 40px; height: 23px; min-height: 23px; padding: 0; }
+.oli-app .oli-check-row { cursor: pointer; }
+.oli-app .invite-choice { display: flex; align-items: flex-start; gap: 14px; width: 100%; margin: 0 0 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--sheet); color: var(--ink); text-align: left; cursor: pointer; }
+.oli-app .invite-choice:hover { border-color: var(--line-strong); background: var(--soft); }
+.oli-app .invite-choice svg { flex: none; margin-top: 2px; color: var(--act); }
+.oli-app .invite-choice strong { display: block; font-size: 15px; font-weight: 600; }
+.oli-app .invite-choice small { display: block; margin-top: 1px; font-size: 13.5px; color: var(--ink-3); }
+.oli-app .invite-menu { max-width: 440px; }
+.oli-app .invite-code-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 12px 14px 12px 16px; border-radius: var(--r-card); background: var(--soft); }
+.oli-app .invite-code-label { display: block; font-size: 12.5px; color: var(--ink-3); }
+.oli-app .invite-code-box .oli-invite-code { display: block; padding: 0; background: none; border: none; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; color: var(--ink); }
+/* Roles and similar one-of-few answers: one joined bar. */
+.oli-app .cal-choices.is-segmented .cal-choice-list { display: inline-flex; flex-wrap: nowrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--soft); }
+.oli-app .cal-choices.is-segmented .cal-choice { min-height: 28px; padding: 0 11px; gap: 0; border: none; border-radius: 8px; background: none; font-weight: 500; text-transform: capitalize; }
+.oli-app .cal-choices.is-segmented .cal-choice-tick { display: none; }
+.oli-app .cal-choices.is-segmented .cal-choice:hover { color: var(--ink); background: none; }
+.oli-app .cal-choices.is-segmented .cal-choice.is-on { background: var(--sheet); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(23, 33, 27, 0.08); }
+.oli-app[data-theme='dark'] .cal-choices.is-segmented .cal-choice.is-on { background: #2f3c36; box-shadow: none; }
+.oli-app .invite-dialog { display: flex; flex-direction: column; max-width: 460px; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); }
+.oli-app .invite-dialog .oli-modal-header { flex: none; }
+.oli-app .invite-dialog .oli-modal-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.oli-app .invite-link-list { max-height: 208px; overflow-y: auto; margin: 0 -22px; padding: 0 22px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+.oli-app .invite-link-list:empty { display: none; }
+.oli-app .invite-link-list .oli-member-row { padding: 10px 0; }
+.oli-app .invite-link-list .oli-member-row:last-child { border-bottom: none; }
+.oli-app .invite-link-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
+.oli-app .invite-link-list .oli-member-info { min-width: 0; flex: 1; }
 .oli-app .oli-invite-row { margin: 12px 0 0; padding: 0 20px !important; }
 .oli-app .oli-invite-row .oli-btn { margin-left: 0 !important; }
 .oli-app .oli-circles-list-actions { padding: 12px 15px 14px !important; justify-content: flex-start; }
@@ -212,6 +269,14 @@
 .oli-app .sx__calendar .sx__time-grid-event-time { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oli-app .sx__calendar .sx__time-grid-event-time svg { display: none; }
 .oli-app .sx__calendar-header-content { align-items: center; }
+/* The list view: a day's heading stays at the top while its events scroll, and must hide what passes under it. */
+.oli-app .sx__list-day-header { background: var(--sheet); border-bottom: 1px solid var(--line); z-index: 2; margin: 0; max-width: none; padding: 14px 18px 8px; font-size: 13px; }
+.oli-app .sx__list-day-date { color: var(--act); font-size: 13px; }
+.oli-app .sx__list-day { background: var(--sheet); }
+.oli-app [data-testid='commons-owner'] .cal-choice > span:last-child { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* All-day rows in the list view say so, instead of "00:00 / 00:00". */
+.oli-app .sx__list-event.is-all-day .sx__list-event-times > * { display: none; }
+.oli-app .sx__list-event.is-all-day .sx__list-event-times::after { content: 'All day'; font-size: 13px; color: var(--ink-3); white-space: nowrap; }
 /* Now: the light moves down the day. */
 .oli-app .sx__current-time-indicator { height: 3px; background: var(--light); }
 .oli-app .sx__current-time-indicator::before { top: -3px; background: var(--light); }
@@ -296,6 +361,11 @@
   .oli-app .cal-calendars .cal-chip { margin: 0; padding: 0 6px 0 10px; border: 1px solid var(--line); }
   .oli-app .cal-tool { margin: 0; padding: 0 10px; }
 }
+/* On a wide screen the menu already lists these places; the row is for screens where the menu is hidden. */
+@media (min-width: 1024px) {
+  .oli-app .today-areas { display: none; }
+  .oli-app .today-cards { margin-bottom: 28px; }
+}
 @media (max-width: 900px) {
   .oli-app .today-areas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -305,6 +375,7 @@
   .oli-app .today { padding-top: 24px; }
   .oli-app .today h1 { font-size: 27px; }
   .oli-app .today header p { margin-bottom: 20px; }
+  .oli-app .today header .today-still { margin: -12px 0 18px; }
   .oli-app .today-cards { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 18px; }
   .oli-app .today-card { min-height: 0; }
   .oli-app .today-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -318,12 +389,37 @@
   .oli-app .notes-list { width: 100% !important; padding-right: 0; border-right: none; }
   .oli-app .notes-pane { padding-left: 0; }
   .oli-app .oli-chat-body { padding: 0 12px 10px; }
+  .oli-app .invite-link-list .oli-member-info { flex: 1 1 100%; }
+  .oli-app .invite-link-list .oli-member-row { gap: 6px 8px; }
+  .oli-app .oli-check-row { flex-wrap: nowrap; align-items: flex-start; }
+  .oli-app div.oli-detail-tabs { margin-top: 6px !important; }
+  .oli-app .oli-detail-header { height: auto; flex-shrink: 0; }
   .oli-app .oli-detail-header { padding: 8px 12px 4px !important; justify-content: flex-start; gap: 2px 10px; }
   .oli-app .oli-detail-who { flex: 1 1 calc(100% - 92px); }
   .oli-app .oli-detail-header .oli-btn { padding: 0 3px; font-size: 13px; }
   .oli-app .auth-wrap .auth-card { padding: 24px 18px 18px; }
-  .oli-app .auth-wrap::before { width: 520px; height: 520px; right: -200px; bottom: -220px; border-width: 95px; }
-  .oli-app .auth-wrap::after { width: 130px; height: 130px; right: -5px; bottom: -25px; }
   .oli-app .auth-wrap .auth-input { font-size: 16px; }
   .oli-app .auth-wrap .auth-row { align-items: stretch; }
+}
+
+/* Members: one role pill and a Manage button; the controls open below. */
+.oli-app .oli-member-row { flex-wrap: wrap; }
+.oli-app .member-manage { gap: 4px; }
+.oli-app .member-manage[aria-expanded='true'] svg { transform: rotate(180deg); }
+.oli-app .member-panel {
+  flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  margin: 2px 0 6px 52px; padding: 10px 12px; background: var(--soft); border-radius: 10px;
+}
+.oli-app .member-panel[hidden] { display: none; }
+.oli-app .member-panel-role { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; flex: 1 1 100%; }
+.oli-app .member-panel-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.oli-app .member-panel .oli-hint { margin: 0; flex: 1 1 100%; }
+@media (max-width: 640px) { .oli-app .member-panel { margin-left: 0; } }
+.oli-app .member-panel { box-sizing: border-box; min-width: 0; max-width: 100%; }
+.oli-app .member-panel .cal-choices { min-width: 0; max-width: 100%; }
+.oli-app .member-panel .cal-choices.is-segmented .cal-choice-list { max-width: 100%; overflow-x: auto; }
+@media (max-width: 640px) {
+  .oli-app .oli-member-info { flex: 1 1 calc(100% - 60px); min-width: 0; }
+  .oli-app .oli-member-row > .oli-role-pill { margin-left: 52px; }
+  .oli-app .member-manage { margin-left: auto; }
 }

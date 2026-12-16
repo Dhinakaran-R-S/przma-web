@@ -449,7 +449,7 @@ export default function CommonsContainer({ did, token }: { did: string; token: s
               onChange={(e) => setQuery(e.target.value)}
               data-testid="commons-search"
             />
-            {view === 'all' && owners.length > 1 && owners.length <= 8 && (
+            {view === 'all' && owners.length > 1 && owners.length <= 4 && (
               <Choices compact hideLabel label="Person" testId="commons-owner" options={owners.map((p) => ({ value: p.did, label: p.name }))} value={owner} onChange={setOwner} />
             )}
             <Choices

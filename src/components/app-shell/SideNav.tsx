@@ -12,7 +12,6 @@ export type OliTab = 'oli' | 'search' | 'vault' | 'circles' | 'commons' | 'notes
 /** `first` starts a new group: what is happening, then people, then what you keep. */
 const TABS: { key: OliTab; title: string; icon: IconName; first?: boolean }[] = [
   { key: 'oli', title: 'Home', icon: 'home' },
-  { key: 'search', title: 'Search', icon: 'search' },
   { key: 'notifications', title: 'Notifications', icon: 'bell' },
   { key: 'chat', title: 'Chats', icon: 'comments', first: true },
   { key: 'circles', title: 'Circles', icon: 'users' },

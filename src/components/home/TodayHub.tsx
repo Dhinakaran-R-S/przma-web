@@ -38,6 +38,11 @@ export function shortWhen(at: Date, now = new Date()): string {
   return at.toLocaleDateString([], { day: 'numeric', month: 'short' });
 }
 
+/** One quiet line under the greeting, for the time of day. */
+export function stillLine(hour: number): string {
+  return hour < 12 ? 'Begin gently. The day will unfold.' : hour < 17 ? 'Take a breath before the next thing.' : 'Let the day settle. Nothing more is needed.';
+}
+
 export function greeting(hour: number): string {
   return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 }
@@ -101,6 +106,7 @@ export default function TodayHub() {
       <header>
         <h1>{greeting(new Date().getHours())}, {name}</h1>
         <p>Your private space to talk, plan and keep what matters.</p>
+        <p className="today-still"><span className="still-light" aria-hidden="true" />{stillLine(new Date().getHours())}</p>
       </header>
 
       {guide && (
@@ -148,7 +154,7 @@ export default function TodayHub() {
 
         <section className="today-card" aria-labelledby="today-waiting">
           <div className="today-card-head">
-            <h2 id="today-waiting">Waiting for you</h2>
+            <h2 id="today-waiting">{unread.chats + unread.notifications === 0 ? 'Recent chats' : 'Waiting for you'}</h2>
             <Link href="/notifications">
               {unread.chats + unread.notifications === 0
                 ? 'You are all caught up'

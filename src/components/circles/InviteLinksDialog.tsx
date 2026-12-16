@@ -87,7 +87,7 @@ export default function InviteLinksDialog({ circleId, circleName, token, allowAu
 
   return (
     <div className="oli-modal-overlay" onClick={onClose}>
-      <div className="oli-modal" role="dialog" aria-label={`Invite links for ${circleName}`} onClick={(e) => e.stopPropagation()} data-testid="invite-links-dialog">
+      <div className="oli-modal invite-dialog" role="dialog" aria-label={`Invite links for ${circleName}`} onClick={(e) => e.stopPropagation()} data-testid="invite-links-dialog">
         <div className="oli-modal-header">
           <h3>Invite links · {circleName}</h3>
           <button className="oli-modal-close" onClick={onClose} aria-label="Close">×</button>
@@ -107,10 +107,11 @@ export default function InviteLinksDialog({ circleId, circleName, token, allowAu
 
           <div className="oli-section-title" style={{ marginTop: 16 }}>Links</div>
           {active.length === 0 && <p className="oli-hint" data-testid="no-links">No links yet.</p>}
+          <div className="invite-link-list">
           {active.map((l) => (
             <div key={l.code} className="oli-member-row" data-testid="invite-link-row">
               <span className="oli-member-info">
-                <span className="oli-member-name" style={{ wordBreak: 'break-all' }}>{inviteLinkUrl(l.code ?? '')}</span>
+                <span className="oli-member-name invite-link-url">{inviteLinkUrl(l.code ?? '')}</span>
                 <span className="oli-hint">
                   {l.status === 'expired' ? 'Expired' : `Until ${endsLabel(l.expiresAt)}`} · {l.uses ?? 0}{l.maxUses ? ` of ${l.maxUses}` : ''} joined{l.asAudience ? ' · read-only' : ''}
                 </span>
@@ -120,6 +121,7 @@ export default function InviteLinksDialog({ circleId, circleName, token, allowAu
             </div>
           ))}
 
+          </div>
           {error && <p className="auth-msg error" role="alert" style={{ marginTop: 10 }}>{error}</p>}
           {notice && <p className="oli-hint" role="status" style={{ marginTop: 10 }} data-testid="link-notice">{notice}</p>}
         </div>

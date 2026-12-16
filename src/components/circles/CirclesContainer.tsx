@@ -71,10 +71,18 @@ import { usePresence } from '@/lib/app-shell/usePresence';
 import { OnlineDot, PresenceText } from '@/components/chat/Presence';
 import { noteAction } from '@/lib/note-action';
 import Choices from '@/components/app-shell/Choices';
+import InviteMenu from './InviteMenu';
 
 const VISIBILITY_CHOICES = CIRCLE_VISIBILITY.map((v) => ({ value: v, label: v === 'private' ? 'Private — invite only' : 'Public — anyone can follow' }));
 
 const initials = (name: string | null | undefined) => (name ?? '?').trim().slice(0, 2).toUpperCase() || '?';
+const ROLE_LABEL: Record<string, string> = { owner: 'Owner', admin: 'Admin', member: 'Member', restricted: 'Muted', audience: 'Read-only' };
+const ROLE_ABOUT: Record<string, string> = {
+  admin: 'Can invite and remove people and change roles.',
+  member: 'Can read, post and react.',
+  restricted: 'Muted: can read and react, but not post.',
+  audience: 'Read-only: can read and react, but not post.',
+};
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const nameOf = nameFor;
 
@@ -85,6 +93,7 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [selected, setSelected] = useState<Circle | null>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [showLinks, setShowLinks] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [forwarding, setForwarding] = useState<string | null>(null); // the message being forwarded
@@ -118,6 +127,7 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
   }, [typing]);
   useEffect(() => setTyping(null), [selected?.circleId]);
 
+  const [openMember, setOpenMember] = useState<string | null>(null);
   const manager = canManage(selected?.myRole);
   const owner = isOwner(selected?.myRole);
 
@@ -443,6 +453,7 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
               {selected.myRole && <span className="oli-role-pill">{selected.myRole}</span>} {selected.memberCount ?? 0} members · {selected.visibility}
             </div>
           </div>
+          {manager && <button className="oli-btn oli-btn-sm oli-btn-primary" onClick={() => setInviteOpen(true)} data-testid="invite-open"><Icon name="plus" size={14} /> Invite</button>}
           {owner ? (
             <>
               <button className="oli-btn oli-btn-sm" onClick={() => setDialog('edit')} data-testid="circle-edit">Edit</button>
@@ -453,16 +464,8 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
           )}
         </div>
 
-        {manager && (
-          <div className="oli-invite-row" style={{ padding: '0 15px' }}>
-            {selected.inviteCode && (
-              <>
-                <span className="oli-invite-label">Invite code</span> <code className="oli-invite-code" data-testid="invite-code">{selected.inviteCode}</code>
-                <button className="oli-btn oli-btn-sm" style={{ marginLeft: 8 }} onClick={() => setShowLinks(true)} data-testid="invite-links-open">Invite links</button>
-              </>
-            )}
-            <button className="oli-btn oli-btn-sm oli-btn-primary" style={{ marginLeft: 8 }} onClick={() => setInviting(true)} data-testid="invite-send">Send invite in PRZMA</button>
-          </div>
+        {inviteOpen && manager && (
+          <InviteMenu circleName={selected.name ?? 'this circle'} code={selected.inviteCode} onLinks={() => setShowLinks(true)} onSend={() => setInviting(true)} onClose={() => setInviteOpen(false)} />
         )}
         {inviting && selected.circleId && (
           <PickRecipients
@@ -593,21 +596,37 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
                     <span className="oli-member-name">{nameOf(m.memberDid)}{self ? ' (you)' : ''}</span>
                     {!self && <PresenceText presence={statuses.get(m.memberDid ?? '')} />}
                   </span>
-                  {owner && target ? (
-                    <Choices
-                      compact
-                      hideLabel
-                      label={`Role of ${nameOf(m.memberDid)}`}
-                      testId="role-select"
-                      options={ASSIGNABLE_ROLES.map((r) => ({ value: r, label: r }))}
-                      value={m.role ?? 'member'}
-                      onChange={(v) => void manage(() => setMemberRole(selected.circleId!, m.memberDid!, v as AssignableRole, token))}
-                    />
-                  ) : (
-                    <span className="oli-role-pill">{m.role}</span>
+                  <span className="oli-role-pill">{ROLE_LABEL[m.role ?? ''] ?? m.role}</span>
+                  {manager && target && (
+                    <button
+                      className="oli-btn oli-btn-sm member-manage"
+                      aria-expanded={openMember === m.memberDid}
+                      onClick={() => setOpenMember(openMember === m.memberDid ? null : (m.memberDid ?? null))}
+                      data-testid="member-manage"
+                    >
+                      Manage
+                      <Icon name="chevron-down" size={14} />
+                    </button>
                   )}
                   {manager && target && (
-                    <span className="oli-member-actions">
+                    <div className="member-panel" hidden={openMember !== m.memberDid}>
+                      {owner && (
+                        <div className="member-panel-role">
+                          <span className="member-panel-label">Role</span>
+                          <Choices
+                            compact
+                            segmented
+                            hideLabel
+                            label={`Role of ${nameOf(m.memberDid)}`}
+                            testId="role-select"
+                            options={ASSIGNABLE_ROLES.map((r) => ({ value: r, label: r }))}
+                            value={m.role ?? 'member'}
+                            onChange={(v) => void manage(() => setMemberRole(selected.circleId!, m.memberDid!, v as AssignableRole, token))}
+                          />
+                          <span className="oli-hint">{ROLE_ABOUT[m.role ?? ''] ?? ''}</span>
+                        </div>
+                      )}
+                      <span className="oli-member-actions">
                       {m.role === 'member' && (
                         <button className="oli-btn oli-btn-sm" onClick={() => void manage(() => muteMember(selected.circleId!, m.memberDid!, token))} data-testid="mute-member">Mute</button>
                       )}
@@ -641,7 +660,8 @@ export default function CirclesContainer({ did, token, openId }: { did: string; 
                       >
                         Remove
                       </button>
-                    </span>
+                      </span>
+                    </div>
                   )}
                 </div>
               );
